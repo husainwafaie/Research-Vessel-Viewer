@@ -36,8 +36,7 @@ import { useSceneStore } from '@store/scene.store';
  *   transitions own the mode for their full duration.
  *
  * Depth gauge:
- *   Also updates cameraDepth each frame when underwater, replacing the
- *   separate UnderwaterBridge component which did the same job.
+ *   Also keeps cameraDepth current each frame while submerged.
  */
 
 const ENTER_Y = -1.5; // world Y at which we consider camera submerged

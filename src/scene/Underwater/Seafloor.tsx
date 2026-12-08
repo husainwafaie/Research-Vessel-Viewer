@@ -24,6 +24,8 @@ const FLOOR_VERT = /* glsl */ `
   varying vec3 vWorldPos;
   varying float vHeight;
 
+  #include <fog_pars_vertex>
+
   ${TERRAIN_GLSL}
 
   void main() {
@@ -35,7 +37,10 @@ const FLOOR_VERT = /* glsl */ `
     vHeight = h;
     vec4 worldPos = modelMatrix * vec4(position + vec3(0.0, 0.0, h), 1.0);
     vWorldPos = worldPos.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
+    vec4 mvPosition = viewMatrix * worldPos;
+    gl_Position = projectionMatrix * mvPosition;
+
+    #include <fog_vertex>
   }
 `;
 
@@ -44,6 +49,8 @@ const FLOOR_FRAG = /* glsl */ `
   varying vec2  vUv;
   varying vec3  vWorldPos;
   varying float vHeight;
+
+  #include <fog_pars_fragment>
 
   // Shared value-noise implementation (terrainHash/terrainNoise) — the same
   // functions the vertex shader uses for displacement
@@ -69,6 +76,8 @@ const FLOOR_FRAG = /* glsl */ `
     col *= 0.55 + 0.45 * clamp(vHeight / 6.0, 0.0, 1.0);
 
     gl_FragColor = vec4(col, 1.0);
+
+    #include <fog_fragment>
   }
 `;
 
@@ -86,9 +95,13 @@ export function Seafloor() {
       new THREE.ShaderMaterial({
         vertexShader:   FLOOR_VERT,
         fragmentShader: FLOOR_FRAG,
-        uniforms: {
-          uTime: { value: 0 },
-        },
+        // Opt into the scene's FogExp2 — without it the floor ignores the
+        // depth fog every other object fades into and shows a hard horizon
+        fog: true,
+        uniforms: THREE.UniformsUtils.merge([
+          THREE.UniformsLib.fog,
+          { uTime: { value: 0 } },
+        ]),
       }),
     [],
   );

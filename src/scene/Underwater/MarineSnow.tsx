@@ -23,7 +23,7 @@ const SPREAD_Y  = 40;
  *   - Each particle has an independent drift speed (0.5–2.5 m/s) and
  *     a small horizontal wobble to break up the monotony
  *   - depthWrite=false prevents z-fighting with the vessel geometry
- *   - Only runs updateFrame / is mounted when cameraMode === 'underwater'
+ *   - Only mounted while the camera is submerged (isSubmerged)
  */
 export function MarineSnow() {
   const isUnderwater = useSceneStore((s) => s.isSubmerged);

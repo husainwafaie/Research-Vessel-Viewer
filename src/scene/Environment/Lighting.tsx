@@ -39,7 +39,11 @@ function CausticLight() {
 }
 
 /**
- * Lighting — all scene lights, reactive to camera mode.
+ * Lighting — all scene lights, reactive to camera submersion.
+ *
+ * Gates on isSubmerged (camera physically below the waterline), not on
+ * cameraMode — tours and focused views can be underwater in any mode, and
+ * the rig must follow the camera or the surface sun lights the deep.
  *
  * Surface:
  *   Hemisphere (sky/ground) + ambient fill + primary sun directional
@@ -51,7 +55,7 @@ function CausticLight() {
  *   Sun and fill lights suppressed — no direct sunlight below the surface
  */
 export function Lighting() {
-  const isUnderwater = useSceneStore((s) => s.cameraMode === 'underwater');
+  const isUnderwater = useSceneStore((s) => s.isSubmerged);
 
   return (
     <>

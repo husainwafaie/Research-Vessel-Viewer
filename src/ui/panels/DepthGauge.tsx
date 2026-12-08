@@ -6,10 +6,10 @@ import { DEPTH_SCALE } from '@scene/Underwater/CameraDepthWatcher';
 const MAX_DISPLAY_DEPTH = -FLOOR_CLAMP_Y * DEPTH_SCALE;
 
 /**
- * DepthGauge — HUD overlay shown only in underwater camera mode.
+ * DepthGauge — HUD overlay shown only while the camera is submerged.
  *
  * Displays current simulated depth sourced from the scene store's
- * `cameraDepth` value, which is written each frame by UnderwaterBridge.
+ * `cameraDepth` value, which is written each frame by CameraDepthWatcher.
  *
  * Positioned bottom-right to avoid overlapping the systems sidebar.
  * Uses a glass card consistent with the rest of the UI language.

@@ -2,25 +2,37 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
+import { installDirectionalFog } from './directionalFog';
+
+// Shader chunks are read at compile time — install at module load, before
+// any material compiles
+installDirectionalFog();
 
 // ── Surface colours ───────────────────────────────────────────────────────────
-const SURFACE_BG      = new THREE.Color('#020c1b');
-const SURFACE_FOG     = new THREE.Color('#0a1828');
+// Fog matches the sky's horizon haze (aerial perspective): distant ocean
+// fades into the sky instead of into a dark band at the horizon
+const SURFACE_BG      = new THREE.Color('#a9bfcf');
+const SURFACE_FOG     = new THREE.Color('#a9bfcf');
 const SURFACE_DENSITY = 0.0007;
 
 // ── Underwater colour gradient — shallow → deep ───────────────────────────────
-// Shallow (just below surface, depth ≈ 0–20 m display)
-const SHALLOW_BG      = new THREE.Color('#000f1f');
-const SHALLOW_FOG     = new THREE.Color('#011828');
-const SHALLOW_DENSITY = 0.022;
+// These are the HORIZONTAL fog tones; directionalFog.ts brightens them
+// looking up and darkens them looking down. Open-ocean water is clear —
+// depth reads as darkness, not murk — so density stays low and the colour
+// does the work. Background equals fog so the far horizon has no seam.
+// Shallow (just below the surface)
+const SHALLOW_BG      = new THREE.Color('#0e4a6e');
+const SHALLOW_FOG     = SHALLOW_BG;
+const SHALLOW_DENSITY = 0.012;
 
-// Deep (maximum depth, depth ≈ 60 m display)
-const DEEP_BG         = new THREE.Color('#000208');
-const DEEP_FOG        = new THREE.Color('#000510');
-const DEEP_DENSITY    = 0.048;
+// Deep (seafloor). Still blue overhead: the twilight zone starts ~200 m
+const DEEP_BG         = new THREE.Color('#04182a');
+const DEEP_FOG        = DEEP_BG;
+const DEEP_DENSITY    = 0.02;
 
-// Max display depth at which colour is fully "deep"
-const MAX_DEPTH = 60;
+// Display depth at which colour is fully "deep" — spans the whole dive
+// down to the seafloor (~140 m display at the camera's floor clamp)
+const MAX_DEPTH = 140;
 
 // Lerp speed for smooth transition — higher = snappier surface/underwater swap
 const LERP_SPEED = 3.0;
@@ -29,17 +41,16 @@ const LERP_SPEED = 3.0;
  * Atmosphere — imperative fog and background controller with depth-based
  * colour shift underwater.
  *
- * Surface: static midnight-blue fog and background (set via useEffect).
+ * Surface: static horizon-haze fog and background (set via useEffect).
  *
  * Underwater: useFrame reads cameraDepth from the store each frame (no
  * re-render subscription needed) and lerps fog colour, density, and
  * background between:
- *   shallow (depth 0)  — dark blue-green, moderate density
- *   deep    (depth 60) — near-black with faint teal tint, dense fog
+ *   shallow (depth 0)   — sunlit teal-blue, very clear
+ *   deep    (depth 140) — dark navy, still blue overhead
  *
- * The lerp uses a smooth step on normalised depth, so colour darkens
- * rapidly at first then asymptotes toward true black at depth.
- * LERP_SPEED smooths the transition when surfacing or diving quickly.
+ * The lerp uses a smooth step on normalised depth. LERP_SPEED smooths
+ * changes within the water column; crossing the waterline snaps.
  */
 export function Atmosphere() {
   const { scene } = useThree();
@@ -55,16 +66,18 @@ export function Atmosphere() {
     scene.background = SURFACE_BG.clone();
   }, [scene]);
 
-  // Snap back to surface values immediately when surfacing
+  // Snap at the waterline in both directions. The per-frame lerp only
+  // smooths changes WITHIN the water column — lerping across the surface
+  // would wash the first second of every dive in pale sky haze.
   useEffect(() => {
-    if (!isUnderwater) {
-      if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.copy(SURFACE_FOG);
-        scene.fog.density = SURFACE_DENSITY;
-      }
-      if (scene.background instanceof THREE.Color) {
-        scene.background.copy(SURFACE_BG);
-      }
+    const fog = isUnderwater ? SHALLOW_FOG : SURFACE_FOG;
+    const bg = isUnderwater ? SHALLOW_BG : SURFACE_BG;
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.color.copy(fog);
+      scene.fog.density = isUnderwater ? SHALLOW_DENSITY : SURFACE_DENSITY;
+    }
+    if (scene.background instanceof THREE.Color) {
+      scene.background.copy(bg);
     }
   }, [isUnderwater, scene]);
 

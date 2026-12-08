@@ -1,4 +1,12 @@
-import { EffectComposer, Bloom, DepthOfField, Vignette, WaterEffect } from '@react-three/postprocessing';
+import {
+  EffectComposer,
+  Bloom,
+  DepthOfField,
+  Vignette,
+  WaterEffect,
+  ToneMapping,
+} from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useSceneStore } from '@store/scene.store';
 
 /**
@@ -15,6 +23,11 @@ import { useSceneStore } from '@store/scene.store';
  *                    the scene shimmer as if seen through moving water.
  *                    factor=0 → disabled, factor=0.55 → moderate warp.
  *                    The built-in effect uses time + cos/sin on UV coords.
+ *   ToneMapping    — ACES Filmic, LAST. The EffectComposer forces the
+ *                    renderer to NoToneMapping while mounted, so the Canvas
+ *                    `toneMapping` prop never applies — without this pass
+ *                    HDR values (sky, sun glint) clip straight to white.
+ *                    Exposure still comes from gl.toneMappingExposure.
  */
 export function PostProcessing() {
   const isFocused    = useSceneStore((s) => s.cameraMode === 'focused');
@@ -45,6 +58,9 @@ export function PostProcessing() {
           so we always mount it and avoid pipeline rebuilds on mode switch.
           factor=0.55 underwater → visible UV warp without nausea. */}
       <WaterEffect factor={isUnderwater ? 0.55 : 0} />
+
+      {/* Must stay last: bloom and the other effects work in linear HDR */}
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
 }
