@@ -8,6 +8,7 @@ import { VesselModel } from './Vessel/VesselModel';
 import { ComponentHotspots } from './Vessel/ComponentHotspots';
 import { MeshHighlighter } from './Vessel/MeshHighlighter';
 import { VesselAnimations } from './Vessel/VesselAnimations';
+import { VesselMotion } from './Vessel/VesselMotion';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PostProcessing } from './PostProcessing';
@@ -102,13 +103,16 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         {!isUnderwater && <VesselSky />}
         <Lighting />
         <Ocean />
-        <VesselModel />
+        {/* Hull and its hotspot markers heave, pitch, and roll as one body */}
+        <VesselMotion>
+          <VesselModel />
+          {/* Interactive hotspots for each vessel component */}
+          {!isUnderwater && <ComponentHotspots />}
+        </VesselMotion>
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
         <VesselAnimations />
-        {/* Interactive hotspots for each vessel component */}
-        {!isUnderwater && <ComponentHotspots />}
       </Suspense>
 
       {/* Camera controller always active, not behind Suspense */}
