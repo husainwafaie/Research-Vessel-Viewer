@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 
 // ── Surface colours ───────────────────────────────────────────────────────────
-const SURFACE_BG      = new THREE.Color('#020c1b');
-const SURFACE_FOG     = new THREE.Color('#0a1828');
+// Fog matches the sky's horizon haze (aerial perspective): distant ocean
+// fades into the sky instead of into a dark band at the horizon
+const SURFACE_BG      = new THREE.Color('#a9bfcf');
+const SURFACE_FOG     = new THREE.Color('#a9bfcf');
 const SURFACE_DENSITY = 0.0007;
 
 // ── Underwater colour gradient — shallow → deep ───────────────────────────────
@@ -55,16 +57,18 @@ export function Atmosphere() {
     scene.background = SURFACE_BG.clone();
   }, [scene]);
 
-  // Snap back to surface values immediately when surfacing
+  // Snap at the waterline in both directions. The per-frame lerp only
+  // smooths changes WITHIN the water column — lerping across the surface
+  // would wash the first second of every dive in pale sky haze.
   useEffect(() => {
-    if (!isUnderwater) {
-      if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.copy(SURFACE_FOG);
-        scene.fog.density = SURFACE_DENSITY;
-      }
-      if (scene.background instanceof THREE.Color) {
-        scene.background.copy(SURFACE_BG);
-      }
+    const fog = isUnderwater ? SHALLOW_FOG : SURFACE_FOG;
+    const bg = isUnderwater ? SHALLOW_BG : SURFACE_BG;
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.color.copy(fog);
+      scene.fog.density = isUnderwater ? SHALLOW_DENSITY : SURFACE_DENSITY;
+    }
+    if (scene.background instanceof THREE.Color) {
+      scene.background.copy(bg);
     }
   }, [isUnderwater, scene]);
 
