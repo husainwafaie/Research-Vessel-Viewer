@@ -102,8 +102,11 @@ export const useSceneStore = create<SceneState & SceneActions>()(
     enterUnderwater: () =>
       set({
         cameraMode: 'underwater',
-        // Dive beneath the hull, angled upward to see keel and propellers
-        cameraTarget: { position: [25, -20, 65], target: [0, -4, 0] },
+        // Dive beneath the hull, angled upward to see keel and propellers.
+        // ~42 units out keeps the hull inside realistic underwater
+        // visibility; the upward angle brings the rim of Snell's window
+        // into the top of the frame
+        cameraTarget: { position: [16, -16, 40], target: [0, -2, 4] },
         isTransitioning: true,
         selectedComponentId: null,
         cameraDepth: 0,
