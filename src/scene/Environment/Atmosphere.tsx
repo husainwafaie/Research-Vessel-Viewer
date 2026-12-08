@@ -2,6 +2,11 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
+import { installDirectionalFog } from './directionalFog';
+
+// Shader chunks are read at compile time — install at module load, before
+// any material compiles
+installDirectionalFog();
 
 // ── Surface colours ───────────────────────────────────────────────────────────
 // Fog matches the sky's horizon haze (aerial perspective): distant ocean
