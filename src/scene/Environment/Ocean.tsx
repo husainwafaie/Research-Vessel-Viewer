@@ -50,7 +50,9 @@ export function Ocean() {
       waterNormals,
       sunDirection: SUN_DIRECTION, // now matches VesselSky and Lighting
       sunColor: 0xfff0d0,
-      waterColor: 0x001428,
+      // Deep open-ocean blue. The shader scales this by cos(view angle), so
+      // at typical grazing angles it renders far darker than the hex reads
+      waterColor: 0x0f4c75,
       distortionScale: 3.0,
       fog: true,
     });
