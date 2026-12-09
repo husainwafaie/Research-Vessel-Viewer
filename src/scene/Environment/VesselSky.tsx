@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useLayoutEffect } from 'react';
 import { Sky } from '@react-three/drei';
 import type { Sky as SkyImpl } from 'three-stdlib';
 import * as THREE from 'three';
@@ -21,7 +21,10 @@ const SKY_OUTPUT = 'gl_FragColor = vec4( retColor, 1.0 );';
 export function VesselSky() {
   const skyRef = useRef<SkyImpl>(null);
 
-  useEffect(() => {
+  // Layout effect, not effect: SkyEnvironment captures this sky into a cube
+  // map in its own layout effect, and the patch must land before that
+  // (children's layout effects run before their parent's)
+  useLayoutEffect(() => {
     if (!skyRef.current) return;
     const mat = skyRef.current.material as THREE.ShaderMaterial;
 
