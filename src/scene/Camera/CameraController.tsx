@@ -35,7 +35,17 @@ export function CameraController() {
   const cameraTarget    = useSceneStore((s) => s.cameraTarget);
   const isTransitioning = useSceneStore((s) => s.isTransitioning);
   const setTransitioning = useSceneStore((s) => s.setTransitioning);
-  const isUnderwater    = useSceneStore((s) => s.cameraMode === 'underwater');
+  // Orbit limits follow where the camera is AND where it's flying, not just
+  // the mode: a tour descends while the mode is still 'free', and the
+  // surface polar clamp (camera never below its target) would pin a
+  // below-target pose at the waterline forever — the lerp never settles,
+  // so the camera never submerges and the mode never flips either
+  const isUnderwater    = useSceneStore(
+    (s) =>
+      s.cameraMode === 'underwater' ||
+      s.isSubmerged ||
+      (s.isTransitioning && (s.cameraTarget?.position[1] ?? 0) < 0),
+  );
 
   // Internal lerp targets — we drive these in useFrame
   const lerpPos = useRef<THREE.Vector3>(new THREE.Vector3());
