@@ -35,16 +35,32 @@ const FISH_VERT_DECLS = /* glsl */ `
   uniform float uTime;
   uniform float uTailFreq;
   uniform float uWagAmp;
+  uniform float uHalfHeight;
   attribute float aPhase;
+  varying float vDorsal;
 `;
 
 // Injected after <begin_vertex> ("transformed" now exists). Local z runs
 // tail (−0.7 incl. fin) → head (+0.5); the wag weight ramps up toward the
 // tail and the position.z term turns the sine into a travelling body wave.
+// vDorsal is local height normalised to −1 (belly) … +1 (back).
 const FISH_VERT_WAG = /* glsl */ `
   float tailWeight = 1.0 - smoothstep(-0.5, 0.35, position.z);
   transformed.x += sin(uTime * uTailFreq + aPhase + position.z * 4.0)
                    * uWagAmp * tailWeight;
+  vDorsal = position.y / uHalfHeight;
+`;
+
+const FISH_FRAG_DECLS = /* glsl */ `
+  varying float vDorsal;
+`;
+
+// Countershading, injected after <color_fragment> so it scales the
+// per-instance tint: dark back, silvery flanks and belly — the camouflage
+// almost every open-water fish wears. Shading by body height rather than by
+// normal keeps the flattened flanks (what side views mostly see) graded.
+const FISH_FRAG_COUNTERSHADE = /* glsl */ `
+  diffuseColor.rgb *= mix(1.55, 0.35, smoothstep(-0.2, 0.7, vDorsal));
 `;
 
 const WAG_AMP = 0.07; // lateral tail sweep at unit body length
@@ -243,16 +259,24 @@ function Species({ data }: { data: SpeciesData }) {
       shader.uniforms.uTime = { value: 0 };
       shader.uniforms.uTailFreq = { value: cfg.tailFreq };
       shader.uniforms.uWagAmp = { value: WAG_AMP };
+      // Geometry is built at unit length with height = bodyAspect
+      shader.uniforms.uHalfHeight = { value: cfg.bodyAspect / 2 };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${FISH_VERT_DECLS}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${FISH_VERT_WAG}`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${FISH_FRAG_DECLS}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>\n${FISH_FRAG_COUNTERSHADE}`,
+        );
       shaderUniforms.current = shader.uniforms;
     };
     // Distinct cache key: three must not share this patched program with
     // vanilla MeshStandardMaterials elsewhere in the scene
     mat.customProgramCacheKey = () => `fish-${cfg.name}`;
     return mat;
-  }, [cfg.color, cfg.name, cfg.tailFreq]);
+  }, [cfg.bodyAspect, cfg.color, cfg.name, cfg.tailFreq]);
 
   // R3F only calls InstancedMesh.dispose() on unmount, which frees neither
   // geometry nor material — dispose them explicitly or every dive/surface
