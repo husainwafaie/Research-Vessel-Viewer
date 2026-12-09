@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e4a6e"/>
+      <stop offset="1" stop-color="#020c1b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#020c1b"/>
+  <!-- Water below the line -->
+  <path d="M0 36h64v14a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50z" fill="url(#sea)"/>
+  <!-- Superstructure and mast -->
+  <rect x="25" y="20" width="14" height="9" rx="1.5" fill="#e8f1f7"/>
+  <rect x="30" y="11" width="3" height="10" fill="#e8f1f7"/>
+  <!-- Hull above the waterline -->
+  <path d="M12 29h40l-4 7H16z" fill="#e8f1f7"/>
+  <!-- Waterline -->
+  <rect x="6" y="35" width="52" height="2" rx="1" fill="#38bdf8"/>
+  <!-- Hull below the waterline -->
+  <path d="M16 37h32l-3 6H19z" fill="#b91c1c" opacity="0.85"/>
+</svg>
