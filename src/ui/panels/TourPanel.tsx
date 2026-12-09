@@ -50,12 +50,14 @@ export function TourPanel() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 280, damping: 28 }}
-            className="absolute bottom-16 left-1/2 -translate-x-1/2 pointer-events-auto z-20"
-            style={{ width: 'min(680px, calc(100vw - 220px))' }}
+            // Centred by a full-width flex row, not left-1/2 + -translate-x-1/2:
+            // framer-motion writes `transform` for the slide-in, which would
+            // silently override a Tailwind translate and push the panel right
+            className="absolute bottom-16 inset-x-0 flex justify-center px-3 pointer-events-none z-20"
             role="complementary"
             aria-label="Guided tour panel"
           >
-            <div className="glass rounded-2xl overflow-hidden shadow-2xl">
+            <div className="glass rounded-2xl overflow-hidden shadow-2xl pointer-events-auto w-full sm:w-[min(680px,calc(100vw-220px))]">
 
               {/* ── Progress bar ──────────────────────────────────── */}
               <div className="h-0.5 bg-white/5 relative">
