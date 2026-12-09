@@ -17,6 +17,7 @@ import { SUN_POSITION } from './sunConfig';
 const SKY_EXPOSURE = 0.25;
 
 const SKY_OUTPUT = 'gl_FragColor = vec4( retColor, 1.0 );';
+const SKY_OUTPUT_PATCHED = `gl_FragColor = vec4( retColor * ${SKY_EXPOSURE.toFixed(3)}, 1.0 );`;
 
 export function VesselSky() {
   const skyRef = useRef<SkyImpl>(null);
@@ -33,11 +34,10 @@ export function VesselSky() {
     // atmospheric shader show its full colour gradient.
     mat.fog = false;
 
+    // Idempotent: StrictMode runs this effect twice on the same material
+    if (mat.fragmentShader.includes(SKY_OUTPUT_PATCHED)) return;
     if (mat.fragmentShader.includes(SKY_OUTPUT)) {
-      mat.fragmentShader = mat.fragmentShader.replace(
-        SKY_OUTPUT,
-        `gl_FragColor = vec4( retColor * ${SKY_EXPOSURE.toFixed(3)}, 1.0 );`,
-      );
+      mat.fragmentShader = mat.fragmentShader.replace(SKY_OUTPUT, SKY_OUTPUT_PATCHED);
       mat.needsUpdate = true;
     } else {
       console.warn('VesselSky: sky shader output line not found; exposure not applied');
