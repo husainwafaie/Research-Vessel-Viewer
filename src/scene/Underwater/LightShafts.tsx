@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { mulberry32 } from '@lib/random';
@@ -57,10 +58,17 @@ function inHullShadow(x: number, z: number): boolean {
   );
 }
 
+/** Peak sway, as horizontal shear per unit depth (≈ radians of tilt). */
+const SWAY_AMPLITUDE = 0.035;
+
 const RAY_VERT = /* glsl */ `
+  uniform vec2 uSway;
+
   attribute float aIntensity;
+  attribute float aPhase;
 
   varying float vIntensity;
+  varying float vPhase;
   varying float vWorldY;
   varying vec3  vNormalW;
   varying vec3  vViewDirW;
@@ -70,7 +78,11 @@ const RAY_VERT = /* glsl */ `
   void main() {
     mat4 world = modelMatrix * instanceMatrix;
     vec4 worldPos = world * vec4(position, 1.0);
+    // Surface waves steer the refracted light: shear proportional to depth
+    // tilts every ray together while their surface entry points stay put
+    worldPos.xz += uSway * min(worldPos.y, 0.0);
     vWorldY = worldPos.y;
+    vPhase = aPhase;
     // Instances scale x/z equally, so mat3(world) keeps radial normals radial
     vNormalW = normalize(mat3(world) * normal);
     vViewDirW = normalize(cameraPosition - worldPos.xyz);
@@ -86,8 +98,10 @@ const RAY_VERT = /* glsl */ `
 const RAY_FRAG = /* glsl */ `
   uniform vec3  uColor;
   uniform float uAttenuation;
+  uniform float uTime;
 
   varying float vIntensity;
+  varying float vPhase;
   varying float vWorldY;
   varying vec3  vNormalW;
   varying vec3  vViewDirW;
@@ -109,7 +123,10 @@ const RAY_FRAG = /* glsl */ `
       float fogVisibility = 1.0;
     #endif
 
-    float alpha = vIntensity * thickness * depthFade * entryFade * fogVisibility;
+    // Waves focus and defocus each ray: two incommensurate sines per ray
+    float flicker = 0.6 + 0.4 * sin(uTime * 0.9 + vPhase) * sin(uTime * 0.53 + vPhase * 2.3);
+
+    float alpha = vIntensity * flicker * thickness * depthFade * entryFade * fogVisibility;
     gl_FragColor = vec4(uColor, alpha);
   }
 `;
@@ -117,6 +134,7 @@ const RAY_FRAG = /* glsl */ `
 interface RayField {
   matrices: THREE.Matrix4[];
   intensities: Float32Array;
+  phases: Float32Array;
 }
 
 /** Deterministic ray layout: surface entry points + per-ray brightness. */
@@ -131,6 +149,7 @@ function buildRayField(): RayField {
 
   const matrices: THREE.Matrix4[] = [];
   const intensities = new Float32Array(RAY_COUNT);
+  const phases = new Float32Array(RAY_COUNT);
 
   for (let i = 0; i < RAY_COUNT; i++) {
     // Rejection-sample entry points outside the hull's shadow (seeded, so
@@ -150,9 +169,10 @@ function buildRayField(): RayField {
       new THREE.Matrix4().compose(centre, orient, new THREE.Vector3(width, 1, width)),
     );
     intensities[i] = 0.05 + rand() * 0.07;
+    phases[i] = rand() * Math.PI * 2;
   }
 
-  return { matrices, intensities };
+  return { matrices, intensities, phases };
 }
 
 const RAY_FIELD = buildRayField();
@@ -168,6 +188,7 @@ export function LightShafts() {
       'aIntensity',
       new THREE.InstancedBufferAttribute(RAY_FIELD.intensities, 1),
     );
+    geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(RAY_FIELD.phases, 1));
     return geo;
   }, []);
 
@@ -186,11 +207,23 @@ export function LightShafts() {
           {
             uColor: { value: new THREE.Color('#9fdcff') },
             uAttenuation: { value: DEPTH_ATTENUATION },
+            uTime: { value: 0 },
+            uSway: { value: new THREE.Vector2() },
           },
         ]),
       }),
     [],
   );
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    material.uniforms.uTime.value = t;
+    // Slow, never-repeating wander of the shared ray angle
+    (material.uniforms.uSway.value as THREE.Vector2).set(
+      SWAY_AMPLITUDE * (Math.sin(t * 0.21) + 0.5 * Math.sin(t * 0.47 + 1.3)) / 1.5,
+      SWAY_AMPLITUDE * (Math.cos(t * 0.17 + 0.6) + 0.5 * Math.cos(t * 0.39)) / 1.5,
+    );
+  });
 
   // R3F only calls InstancedMesh.dispose() on unmount — free the
   // args-passed geometry/material explicitly to avoid a per-dive GPU leak
