@@ -1,135 +1,187 @@
-import { useRef, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
+import { mulberry32 } from '@lib/random';
+import { UNDERWATER_LIGHT_DIRECTION } from '@scene/Environment/sunConfig';
 
 /**
- * LightShafts — volumetric god-ray columns descending from the water surface.
+ * LightShafts — crepuscular rays ("god rays") under the surface.
  *
- * Each shaft is a long CylinderGeometry with an AdditiveBlending material
- * so it only brightens whatever geometry is behind it.  Eight shafts are
- * spread around the vessel at different radii and angles, each with its own
- * pulse frequency and phase offset to break up synchrony.
+ * Real underwater rays are sunlight focused by surface waves, so they share
+ * three properties this field reproduces:
+ *   - all parallel, along the sun's REFRACTED direction (Snell's law bends
+ *     a 50°-elevation sun to ~29° from vertical) — not individually tilted
+ *   - faint, and absorbed exponentially with depth as light travels down
+ *   - fading to nothing with distance, like everything else in the fog
  *
- * The top of each cylinder sits at y = 0 (water surface); the cylinder
- * extends downward 60 units.  A vertex-shader fade makes the bottom of each
- * shaft fully transparent so there is no hard cutoff edge.
+ * One InstancedMesh of open cylinders (single draw call), placed once from a
+ * seeded PRNG. Additive blending: each ray only adds light, and distance
+ * fade multiplies by fog VISIBILITY — blending toward the fog colour, as
+ * opaque objects do, would make distant additive rays brighter, not dimmer.
  */
 
-const SHAFT_VERT = /* glsl */ `
-  varying float vFade;
+const RAY_COUNT = 40;
+const RAY_LENGTH = 70;
+const FIELD_RADIUS_MIN = 6;
+const FIELD_RADIUS_MAX = 70;
+/** Per-unit-depth absorption: brightness × e^(y · k), y ≤ 0. */
+const DEPTH_ATTENUATION = 0.045;
+
+const RAY_VERT = /* glsl */ `
+  attribute float aIntensity;
+
+  varying float vIntensity;
+  varying float vWorldY;
   varying vec3  vNormalW;
   varying vec3  vViewDirW;
+
+  #include <fog_pars_vertex>
+
   void main() {
-    // position.y in local space goes from +0.5 (top) to -0.5 (bottom).
-    // We want: top (y = 0.5 in model) = opaque, bottom = transparent.
-    vFade = clamp(position.y + 0.5, 0.0, 1.0);
-    vNormalW  = normalize(mat3(modelMatrix) * normal);
-    vec3 worldPos = (modelMatrix * vec4(position, 1.0)).xyz;
-    vViewDirW = normalize(cameraPosition - worldPos);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    mat4 world = modelMatrix * instanceMatrix;
+    vec4 worldPos = world * vec4(position, 1.0);
+    vWorldY = worldPos.y;
+    // Instances scale x/z equally, so mat3(world) keeps radial normals radial
+    vNormalW = normalize(mat3(world) * normal);
+    vViewDirW = normalize(cameraPosition - worldPos.xyz);
+    vIntensity = aIntensity;
+
+    vec4 mvPosition = viewMatrix * worldPos;
+    gl_Position = projectionMatrix * mvPosition;
+
+    #include <fog_vertex>
   }
 `;
 
-const SHAFT_FRAG = /* glsl */ `
-  uniform float uOpacity;
+const RAY_FRAG = /* glsl */ `
   uniform vec3  uColor;
-  varying float vFade;
+  uniform float uAttenuation;
+
+  varying float vIntensity;
+  varying float vWorldY;
   varying vec3  vNormalW;
   varying vec3  vViewDirW;
+
+  #include <fog_pars_fragment>
+
   void main() {
-    // Volumetric read: a view ray through the middle of the shaft crosses
-    // the most water (surface normal faces the camera there), a ray at the
-    // silhouette edge crosses none (normal ⊥ view) — so |n·v| approximates
-    // path length and gives the soft centre-bright falloff of a real ray.
+    // |n·v| approximates the ray's path length through the beam: bright
+    // through the middle, zero at the silhouette edge
     float thickness = abs(dot(normalize(vNormalW), normalize(vViewDirW)));
-    gl_FragColor = vec4(uColor, uOpacity * vFade * thickness);
+
+    // Absorbed on the way down; softened where it leaves the surface
+    float depthFade = exp(vWorldY * uAttenuation);
+    float entryFade = 1.0 - smoothstep(-2.0, 0.0, vWorldY);
+
+    #if defined( USE_FOG ) && defined( FOG_EXP2 )
+      float fogVisibility = exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+    #else
+      float fogVisibility = 1.0;
+    #endif
+
+    float alpha = vIntensity * thickness * depthFade * entryFade * fogVisibility;
+    gl_FragColor = vec4(uColor, alpha);
   }
 `;
 
-interface ShaftConfig {
-  x: number;
-  z: number;
-  radius: number;
-  height: number;
-  tiltX: number;
-  tiltZ: number;
-  pulseSpeed: number;
-  pulsePhase: number;
-  baseOpacity: number;
+interface RayField {
+  matrices: THREE.Matrix4[];
+  intensities: Float32Array;
 }
 
-const SHAFTS: ShaftConfig[] = [
-  { x:  12, z:  20, radius: 1.8, height: 55, tiltX:  0.08, tiltZ:  0.05, pulseSpeed: 0.7, pulsePhase: 0.0, baseOpacity: 0.055 },
-  { x: -10, z:  35, radius: 2.4, height: 60, tiltX: -0.06, tiltZ:  0.09, pulseSpeed: 0.5, pulsePhase: 1.2, baseOpacity: 0.045 },
-  { x:  30, z:   5, radius: 1.4, height: 48, tiltX:  0.10, tiltZ: -0.04, pulseSpeed: 0.9, pulsePhase: 2.4, baseOpacity: 0.060 },
-  { x: -20, z: -15, radius: 2.0, height: 58, tiltX: -0.07, tiltZ: -0.08, pulseSpeed: 0.6, pulsePhase: 0.8, baseOpacity: 0.050 },
-  { x:   5, z: -30, radius: 1.6, height: 52, tiltX:  0.05, tiltZ:  0.11, pulseSpeed: 0.8, pulsePhase: 3.1, baseOpacity: 0.048 },
-  { x:  22, z: -22, radius: 2.2, height: 62, tiltX: -0.09, tiltZ:  0.06, pulseSpeed: 0.4, pulsePhase: 1.8, baseOpacity: 0.042 },
-  { x: -30, z:  18, radius: 1.2, height: 45, tiltX:  0.06, tiltZ: -0.10, pulseSpeed: 1.1, pulsePhase: 2.9, baseOpacity: 0.062 },
-  { x:  -5, z:  50, radius: 2.6, height: 65, tiltX: -0.04, tiltZ:  0.07, pulseSpeed: 0.6, pulsePhase: 0.4, baseOpacity: 0.038 },
-];
+/** Deterministic ray layout: surface entry points + per-ray brightness. */
+function buildRayField(): RayField {
+  const rand = mulberry32(0x6a7e5a1f);
+  const dir = UNDERWATER_LIGHT_DIRECTION;
+  // Cylinder axis is local Y; point its bottom (−Y) along the light
+  const orient = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, -1, 0),
+    dir,
+  );
 
-function Shaft({ cfg }: { cfg: ShaftConfig }) {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const matrices: THREE.Matrix4[] = [];
+  const intensities = new Float32Array(RAY_COUNT);
+
+  for (let i = 0; i < RAY_COUNT; i++) {
+    const angle = rand() * Math.PI * 2;
+    const r =
+      FIELD_RADIUS_MIN + Math.sqrt(rand()) * (FIELD_RADIUS_MAX - FIELD_RADIUS_MIN);
+    const entry = new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+    // Centre the cylinder half its length down the light path
+    const centre = entry.clone().addScaledVector(dir, RAY_LENGTH / 2);
+    const width = 0.5 + rand() * 1.4;
+
+    matrices.push(
+      new THREE.Matrix4().compose(centre, orient, new THREE.Vector3(width, 1, width)),
+    );
+    intensities[i] = 0.05 + rand() * 0.07;
+  }
+
+  return { matrices, intensities };
+}
+
+const RAY_FIELD = buildRayField();
+
+export function LightShafts() {
+  const isUnderwater = useSceneStore((s) => s.isSubmerged);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+
+  const geometry = useMemo(() => {
+    // Slight taper: wave-focused beams spread a little with depth
+    const geo = new THREE.CylinderGeometry(0.8, 1, RAY_LENGTH, 12, 1, true);
+    geo.setAttribute(
+      'aIntensity',
+      new THREE.InstancedBufferAttribute(RAY_FIELD.intensities, 1),
+    );
+    return geo;
+  }, []);
 
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader:   SHAFT_VERT,
-        fragmentShader: SHAFT_FRAG,
+        vertexShader: RAY_VERT,
+        fragmentShader: RAY_FRAG,
         transparent: true,
-        depthWrite:  false,
-        blending:    THREE.AdditiveBlending,
-        side:        THREE.DoubleSide,
-        uniforms: {
-          uOpacity: { value: cfg.baseOpacity },
-          uColor:   { value: new THREE.Color('#88d8ff') },
-        },
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        fog: true,
+        uniforms: THREE.UniformsUtils.merge([
+          THREE.UniformsLib.fog,
+          {
+            uColor: { value: new THREE.Color('#9fdcff') },
+            uAttenuation: { value: DEPTH_ATTENUATION },
+          },
+        ]),
       }),
-    [cfg.baseOpacity],
+    [],
   );
 
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
-    const pulse = 0.5 + 0.5 * Math.sin(t * cfg.pulseSpeed + cfg.pulsePhase);
-    // ×1.6 compensates the energy the centre-bright falloff removes
-    material.uniforms.uOpacity.value = cfg.baseOpacity * 1.6 * (0.6 + 0.4 * pulse);
+  // R3F only calls InstancedMesh.dispose() on unmount — free the
+  // args-passed geometry/material explicitly to avoid a per-dive GPU leak
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
 
-    // Slow sway — surface waves steer the refracted column over time
+  useLayoutEffect(() => {
     const mesh = meshRef.current;
-    if (mesh) {
-      mesh.rotation.x = cfg.tiltX + Math.sin(t * 0.10 + cfg.pulsePhase) * 0.025;
-      mesh.rotation.z = cfg.tiltZ + Math.cos(t * 0.08 + cfg.pulsePhase * 1.7) * 0.025;
-    }
-  });
+    if (!mesh) return;
+    RAY_FIELD.matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [isUnderwater]); // re-place after each remount (self-gate below)
 
-  // Cylinder top sits at y=0 (surface); centre is half-height below
-  const centerY = -(cfg.height / 2);
-
-  return (
-    <mesh
-      ref={meshRef}
-      position={[cfg.x, centerY, cfg.z]}
-      rotation={[cfg.tiltX, 0, cfg.tiltZ]}
-      material={material}
-    >
-      {/* args: [radiusTop, radiusBottom, height, radialSegments] —
-          12 segments keep the centre-bright thickness gradient smooth */}
-      <cylinderGeometry args={[cfg.radius * 0.4, cfg.radius, cfg.height, 12, 1, true]} />
-    </mesh>
-  );
-}
-
-export function LightShafts() {
-  const isUnderwater = useSceneStore((s) => s.isSubmerged);
   if (!isUnderwater) return null;
 
   return (
-    <>
-      {SHAFTS.map((cfg, i) => (
-        <Shaft key={i} cfg={cfg} />
-      ))}
-    </>
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, RAY_COUNT]}
+      // Instances span the whole field — the origin-centred bounding
+      // sphere would wrongly cull them
+      frustumCulled={false}
+    />
   );
 }
