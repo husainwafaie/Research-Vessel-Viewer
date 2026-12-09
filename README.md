@@ -30,7 +30,7 @@ src/
 ├── store/       Zustand stores: scene (camera/selection), ui, tour
 ├── scene/       React-three-fiber scene graph
 │   ├── Camera/       OrbitControls wrapper + lerp-based transitions
-│   ├── Environment/  Ocean surface, sky, lighting rigs, depth-graded fog
+│   ├── Environment/  Ocean, sky + environment map, lighting, directional fog
 │   ├── Underwater/   The underwater effect stack (see below)
 │   ├── Vessel/       GLTF model, material tuning, hotspots, highlighting
 │   └── Tour/         Tour sequencing driver
@@ -48,24 +48,50 @@ Camera behavior and underwater *visuals* are deliberately decoupled:
 
 This split means a guided tour or a focused component view below the waterline renders correctly with zero special-casing — the visuals follow the camera, not the mode. A per-frame watcher maintains both from camera Y.
 
+### Water optics: one light field
+
+Underwater, three systems describe the *same* physical light field, so they never disagree:
+
+- **Directional fog** overrides three.js's shared fog shader chunks once, so every fogged material gets it: fog colour is scaled by `2^(1.6 × view-ray elevation)` — bright scattered daylight overhead, dark depths below. The world-space view direction comes from `vec4(mvPosition.xyz, 0) * viewMatrix` (the transpose is the inverse rotation), which works for instanced meshes with no extra uniforms.
+- **The water-column light** is a hemisphere light whose sky/ground colours are recomputed each frame from the live fog colour with the same gain — down-welling and up-welling light — so lighting and haze darken together with depth.
+- **Snell's window**: the underside of the surface is shaded per pixel. Light crosses water → air only while `sin θ · 1.333 < 1`; GLSL `refract()` returns the transmitted ray (zero under total internal reflection), which also places the refracted sun. Outside the ~48.6° window the surface mirrors the water column below, tinted by the same fog gradient.
+
 ### The underwater stack
 
 Each effect is a self-contained component that mounts only while submerged:
 
 | Effect | Technique |
 |---|---|
-| Fish schools | 3 draw calls (one `InstancedMesh` per species). School centres follow analytic elliptical orbits; each fish adds a persistent offset + two-sine wander. Position is a **pure function of elapsed time** — O(n), no neighbour queries, no accumulated state, seamless across mount/unmount. Tail wag runs in the vertex shader via `onBeforeCompile` so fish keep scene lighting and fog. |
-| Hull caustics | A world-space interference pattern injected into the vessel's PBR materials (`onBeforeCompile` → `totalEmissiveRadiance`), masked by waterline height and surface orientation, driven by one shared uniforms object across all 9 hull materials. |
-| God rays | Additive cylinders with a `|n·v|` falloff approximating ray path-length — centre-bright, edge-soft — plus independent pulse and sway per shaft. |
-| Seafloor | A displaced plane whose height field is defined **once** in `seafloorHeight.ts` as matching GLSL + JS implementations: the GPU displaces vertices with it while the CPU seats 140 instanced rocks on the exact same surface. A unit test guards the parity. |
-| Plankton / marine snow / bubbles | CPU-mutated point clouds with camera-relative respawn; the bioluminescent drifters use a custom shader with per-particle pulse phase tuned to clear the bloom threshold at peak. |
-| Camera drift | Buoyancy sway applied around OrbitControls via a two-phase frame loop (remove offset before controls update, re-apply after) so the offset never leaks into orbit state. |
-| Ambience | WebAudio graph synthesized from noise buffers and oscillators — no audio files. Whale calls are built from three inharmonic partials with a scoop-then-fall pitch contour and shared vibrato. |
+| Fish schools | 3 draw calls (one `InstancedMesh` per species). School centres follow analytic elliptical orbits; each fish adds a persistent offset + two-sine wander. Position is a **pure function of elapsed time** — O(n), no neighbour queries, no accumulated state. Shader injection (`onBeforeCompile`) adds tail undulation, countershading by body height, and a silver glint where a rolled flank mirrors the light overhead. |
+| God rays | 40 instanced beams, all **parallel to the refracted sun direction** (Snell's law bends a 50° sun to ~29° from vertical), absorbed exponentially with depth. No rays enter where the hull and its superstructure shade the surface. A depth-proportional shear sways them together; per-ray flicker mimics wave focusing. Distance fade multiplies by fog *visibility* — blending an additive ray toward fog colour would brighten it. |
+| Hull caustics | A world-space interference pattern injected into the vessel's PBR materials (`onBeforeCompile` → `totalEmissiveRadiance`), masked by waterline height and surface orientation. |
+| Seafloor | A displaced plane whose height field is defined **once** in `seafloorHeight.ts` as matching GLSL + JS implementations: the GPU displaces vertices while the CPU seats 140 instanced rocks on the exact same surface. A unit test guards the parity. |
+| Plankton / marine snow / bubbles | CPU-mutated point clouds with camera-relative respawn; bioluminescent drifters pulse past the bloom threshold. |
+| Camera drift | Buoyancy sway applied around OrbitControls via a two-phase frame loop (remove offset before the controls update, re-apply after) so it never leaks into orbit state. |
+| Ambience | WebAudio graph from noise buffers and oscillators — no audio files. Whale calls use three inharmonic partials with a scoop-then-fall pitch contour. |
+
+### On the surface
+
+| Effect | Technique |
+|---|---|
+| Ocean | three's example `Water` shader, patched before compile to physical values: Fresnel F0 0.3 → 0.02 (water's real reflectance) and the Lambertian sun term removed — together they turned the sea into a milky mirror. Distant water fades into horizon haze. |
+| Waterline foam | A superellipse approximation of the hull's waterplane drives a noise-broken foam band, distance-normalised per axis so it keeps an even width around bow and stern. |
+| Sky and reflections | The Preetham sky is scaled into display range (it outputs ~10× too bright for a high sun), then captured once into a cube map that lights the ship's PBR materials. Unmounted underwater. |
+| Vessel motion | Heave, pitch, and roll as two-sine sums at incommensurate frequencies — a pure function of time, unit-tested for bounds and smoothness. Hotspots ride along. |
+
+### Bugs worth knowing about
+
+A few of the most instructive fixes, found by verifying every change visually:
+
+- **Tone mapping never ran.** `@react-three/postprocessing` sets the renderer to `NoToneMapping` while its composer is mounted, so the Canvas's ACES setting was silently ignored and HDR values clipped to white. Fixed with an explicit `ToneMapping` pass, last in the chain.
+- **The underwater "blue" was an accident.** The real fog was near-black; the blue came from an *unfogged* surface plane. Fogging it correctly turned the scene black — which is why the directional fog and water-column light exist.
+- **~500 WebGL errors per page load** traced to `postprocessing` cloning a depth texture: in modern three.js, clones share the GPU texture, so the depth blit read and wrote the same image. Fixed upstream in 6.39.6.
+- **Dive Tour stops stuck at the surface.** The surface orbit clamp held below-target camera poses above the waterline, so transitions never settled. Orbit limits now consider where the camera is *heading*.
 
 ### Performance
 
-- Steady **60 fps** with everything active (desktop, integrated GPU)
-- Instancing keeps the fish + rocks at 4 draw calls total; schools beyond fog visibility skip their matrix updates entirely
+- **60 fps** on a desktop integrated GPU; the later optics and lighting work showed no measurable frame-rate cost in before/after comparisons
+- Instancing keeps fish, rocks, and god rays at 5 draw calls total; schools beyond fog visibility skip their matrix updates entirely
 - An **HQ/LQ toggle** (persisted) halves particle counts and seafloor tessellation for weaker hardware
 - Vendor code splits into cache-stable chunks (`three`, React, R3F, postprocessing) so app deploys don't invalidate the heavy dependencies
 
@@ -74,7 +100,7 @@ Each effect is a self-contained component that mounts only while submerged:
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm test           # Vitest — stores, terrain contract, geometry invariants
+npm test           # Vitest — 43 tests: stores, shader contracts, physics helpers
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit (strict)
 npm run build      # production build (typecheck + Vite)
@@ -84,8 +110,8 @@ CI runs lint, typecheck, tests, and build on every push ([workflow](.github/work
 
 ### Testing philosophy
 
-The suite targets the logic where regressions would be invisible until runtime: the GLSL/JS terrain parity contract, store state machines (dive transitions, tour sequencing with its dwell-timer clamp), the seeded PRNG that makes scene layout deterministic, and the fish geometry's local-space convention that the orientation math depends on (`lookAt` aims +Z — the head must be there, or every fish swims backwards).
+The suite targets the logic where regressions would be invisible until runtime: the GLSL/JS terrain parity contract, the fog-chunk override's contract with three's shader library, Snell refraction (including total internal reflection), sea-keeping motion bounds and smoothness, store state machines (dive transitions, tour sequencing), the seeded PRNG that makes scene layout deterministic, and the fish geometry's conventions — the head must sit at +Z because `lookAt` aims +Z, and the tail must be forked.
 
 ## Credits
 
-Vessel model: [RCRV](https://skfb.ly/6tpP9) by [Alan Dennis](https://sketchfab.com/alan.dennis), licensed [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) — see [CREDITS.md](CREDITS.md). Everything else — terrain, fish, caustics, audio — is procedural.
+Vessel model: [RCRV](https://skfb.ly/6tpP9) by [Alan Dennis](https://sketchfab.com/alan.dennis), licensed [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) — see [CREDITS.md](CREDITS.md). Everything else — terrain, fish, caustics, light, audio — is procedural.
