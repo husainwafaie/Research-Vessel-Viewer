@@ -6,13 +6,20 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 
 **Live demo: [research-vessel-viewer.vercel.app](https://research-vessel-viewer.vercel.app/)**
 
+| On the surface | Beneath the hull |
+|---|---|
+| ![The research vessel on a deep blue ocean, with foam at the waterline](public/og-image.jpg) | ![A school of fish passing the hull's silhouette under refracted god rays](docs/underwater.jpg) |
+
+*Real-time frames captured from the app — no pre-rendered or painted assets.*
+
 ## Highlights
 
 - **Guided tours** — a narrated surface tour of the vessel's scientific systems, and a "Beneath the Hull" dive tour that descends the full water column with depth-aware narration
-- **A living ocean** — ~200 instanced fish across three species with GPU tail undulation, schools that part around the camera, plankton that only glows below 25 m, solitary groupers cruising the seafloor
-- **Physically-motivated light** — animated caustics projected onto the submerged hull via shader injection, volumetric god rays with view-dependent falloff, depth-graded fog and colour absorption
-- **Fully procedural** — every underwater effect (geometry, textures, audio) is generated in code; the only binary assets are the vessel model and one water normal map
-- **Procedural soundscape** — pressure rumble, surge swells, and synthesized whale calls built entirely from WebAudio primitives, scaling with depth
+- **Physically-grounded water optics** — Snell's window seen from below, god rays bent by real refraction, Fresnel-correct ocean reflectance, and fog that is bright looking up and dark looking down
+- **A living ocean** — ~200 instanced fish across three species: GPU tail undulation, countershading, and silver flank glints as they roll; schools part around the camera
+- **A ship that sits in the sea** — gentle heave, pitch, and roll; a foam band at the waterline; sky reflections on steel and glass from a captured environment map
+- **Fully procedural** — every effect (geometry, textures, audio) is generated in code; the only binary assets are the vessel model and one water normal map
+- **Procedural soundscape** — pressure rumble, surge swells, and synthesized whale calls built from WebAudio primitives, scaling with depth
 
 ## Architecture
 
