@@ -1,10 +1,41 @@
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SUN_POSITION } from './sunConfig';
+import { FOG_GRADIENT_STOPS } from './directionalFog';
 import { useSceneStore } from '@store/scene.store';
 
 const SUN_LIGHT_POSITION = SUN_POSITION.clone().multiplyScalar(400);
+
+// Same gradient the directional fog paints: light from straight overhead is
+// 2^stops brighter than the horizontal fog tone, from below 2^stops darker
+const DOWNWELLING_GAIN = 2 ** FOG_GRADIENT_STOPS;
+const UPWELLING_GAIN = 2 ** -FOG_GRADIENT_STOPS;
+const WATER_LIGHT_INTENSITY = 3;
+
+/**
+ * WaterColumnLight — the underwater ambient light field.
+ *
+ * Underwater, objects are lit by the scattered daylight filling the water:
+ * bright from above (down-welling), dim from below (up-welling). That is the
+ * same field the directional fog draws, so this hemisphere light derives its
+ * sky/ground colours from the live fog colour each frame — lighting and haze
+ * stay consistent, and both darken with depth as Atmosphere deepens the fog.
+ */
+function WaterColumnLight() {
+  const lightRef = useRef<THREE.HemisphereLight>(null);
+  const { scene } = useThree();
+
+  useFrame(() => {
+    const light = lightRef.current;
+    const fog = scene.fog;
+    if (!light || !(fog instanceof THREE.FogExp2)) return;
+    light.color.copy(fog.color).multiplyScalar(DOWNWELLING_GAIN);
+    light.groundColor.copy(fog.color).multiplyScalar(UPWELLING_GAIN);
+  });
+
+  return <hemisphereLight ref={lightRef} intensity={WATER_LIGHT_INTENSITY} />;
+}
 
 /**
  * CausticLight — animates a point light in a slow Lissajous pattern above the
@@ -50,7 +81,7 @@ function CausticLight() {
  *   + soft fill from SW + water-bounce uplighter
  *
  * Underwater:
- *   Dim blue-green hemisphere (no sky visible) + weak ambient
+ *   WaterColumnLight (fog-derived down/up-welling hemisphere)
  *   + CausticLight (animated point light simulating refracted sunlight)
  *   Sun and fill lights suppressed — no direct sunlight below the surface
  */
@@ -62,9 +93,8 @@ export function Lighting() {
       {isUnderwater ? (
         /* ── Underwater ─────────────────────────────────────── */
         <>
-          {/* Very dim blue-green ambient — bioluminescence + scatter */}
-          <hemisphereLight args={[0x0a2a40, 0x000810, 0.6]} />
-          <ambientLight intensity={0.15} color={0x0a2535} />
+          {/* Scattered daylight in the water column, tracking depth */}
+          <WaterColumnLight />
           {/* Animated caustic light from above */}
           <CausticLight />
         </>
