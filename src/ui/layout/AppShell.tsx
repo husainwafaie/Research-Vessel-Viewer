@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { ComponentPanel } from '@ui/panels/ComponentPanel';
 import { SystemsSidebar } from '@ui/panels/SystemsSidebar';
 import { TourPanel } from '@ui/panels/TourPanel';
@@ -6,6 +7,7 @@ import { useUIStore } from '@store/ui.store';
 import { useComponentFocus } from '@hooks/useComponentFocus';
 import { useKeyboardShortcuts } from '@hooks/useKeyboardShortcuts';
 import { useUnderwaterAudio } from '@hooks/useUnderwaterAudio';
+import { useCoarsePointer } from '@hooks/useCoarsePointer';
 import { oceanMappingTour, beneathTheHullTour } from '@data/tours';
 import { useTourStore } from '@store/tour.store';
 import { useSceneStore } from '@store/scene.store';
@@ -49,6 +51,20 @@ export function AppShell() {
   const toggleQuality      = useUIStore((s) => s.toggleQuality);
 
   const isTourActive = activeTour !== null;
+  const isTouch      = useCoarsePointer();
+
+  // Control hints worded for the input device. During a tour on touch the
+  // hints (keyboard keys) are dropped — the tour panel has its own buttons.
+  const zoomHint = isTouch ? 'Pinch to zoom' : 'Scroll to zoom';
+  const hints: string[] = isTourActive
+    ? isTouch
+      ? []
+      : ['← → navigate', 'Space pause', 'Esc exit']
+    : isUnderwater
+      ? ['Drag to orbit hull', zoomHint, 'Surface to return']
+      : isTouch
+        ? ['Drag to orbit', zoomHint, 'Tap marker to explore']
+        : ['Drag to orbit', zoomHint, 'Click marker to explore', 'Esc to reset'];
 
   // Global keyboard shortcuts: Escape, Arrow keys, Space
   useKeyboardShortcuts();
@@ -238,35 +254,16 @@ export function AppShell() {
 
       {/* ── Bottom: Controls hint + attribution ─────────────── */}
       <footer className="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2">
-        <div className="glass rounded-full px-4 py-1.5 flex items-center gap-3 text-xs text-ocean-500 text-data">
-          {isTourActive ? (
-            <>
-              <span>← → navigate</span>
-              <span className="text-ocean-700">·</span>
-              <span>Space pause</span>
-              <span className="text-ocean-700">·</span>
-              <span>Esc exit</span>
-            </>
-          ) : isUnderwater ? (
-            <>
-              <span>Drag to orbit hull</span>
-              <span className="text-ocean-700">·</span>
-              <span>Scroll to zoom</span>
-              <span className="text-ocean-700">·</span>
-              <span>Surface to return</span>
-            </>
-          ) : (
-            <>
-              <span>Drag to orbit</span>
-              <span className="text-ocean-700">·</span>
-              <span>Scroll to zoom</span>
-              <span className="text-ocean-700">·</span>
-              <span>Click marker to explore</span>
-              <span className="text-ocean-700">·</span>
-              <span>Esc to reset</span>
-            </>
-          )}
-        </div>
+        {hints.length > 0 && (
+          <div className="glass rounded-full px-4 py-1.5 flex flex-wrap justify-center items-center gap-x-3 gap-y-0.5 mx-3 text-xs text-ocean-500 text-data">
+            {hints.map((hint, i) => (
+              <Fragment key={hint}>
+                {i > 0 && <span className="text-ocean-700">·</span>}
+                <span className="whitespace-nowrap">{hint}</span>
+              </Fragment>
+            ))}
+          </div>
+        )}
 
         {/* CC attribution — required by the vessel model licence (CC BY 4.0) */}
         <p className="text-data text-ocean-800 text-xs pointer-events-auto">
