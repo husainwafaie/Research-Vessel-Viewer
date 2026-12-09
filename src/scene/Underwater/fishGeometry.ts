@@ -36,13 +36,52 @@ export function createFishGeometry(
   body.rotateX(Math.PI / 2); // lathe axis +Y → +Z, head now at +Z
   body.scale(0.38, 1, 1);    // flatten laterally — fish are tall, not round
 
-  // Tail fin: flat quad in the YZ plane just behind the peduncle.
-  // PlaneGeometry starts in the XY plane; rotateY(π/2) stands it up.
-  const fin = new THREE.PlaneGeometry(length * 0.22, height * 1.4);
-  fin.rotateY(Math.PI / 2);
-  fin.translate(0, 0, -half - length * 0.08);
+  const fin = createCaudalFin(half, length, height);
 
   const merged = mergeGeometries([body, fin]);
   merged.computeBoundingSphere();
   return merged;
+}
+
+/**
+ * Forked caudal (tail) fin in the YZ plane: two swept lobes with a notch
+ * between them — the silhouette of most fast schooling fish. Three
+ * triangles fanning back from the peduncle. Indexed, with the same
+ * attribute set as the lathed body so the two can be merged.
+ */
+function createCaudalFin(half: number, length: number, height: number): THREE.BufferGeometry {
+  const rootZ = -half + length * 0.02; // overlaps the peduncle slightly
+  const tipZ = -half - length * 0.24;
+  const notchZ = -half - length * 0.12;
+  const rootY = height * 0.06;
+  const tipY = height * 0.72;
+
+  // (z, y) outline: root top, upper lobe tip, notch, lower lobe tip, root bottom
+  const outline: [number, number][] = [
+    [rootZ, rootY],
+    [tipZ, tipY],
+    [notchZ, 0],
+    [tipZ, -tipY],
+    [rootZ, -rootY],
+  ];
+
+  const positions = new Float32Array(outline.length * 3);
+  const normals = new Float32Array(outline.length * 3);
+  const uvs = new Float32Array(outline.length * 2);
+  outline.forEach(([z, y], i) => {
+    positions.set([0, y, z], i * 3);
+    normals.set([1, 0, 0], i * 3); // flat fin; material is double-sided
+    uvs.set([(z - tipZ) / (rootZ - tipZ), y / (2 * tipY) + 0.5], i * 2);
+  });
+
+  const fin = new THREE.BufferGeometry();
+  fin.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  fin.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  fin.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  fin.setIndex([
+    0, 1, 2, // upper lobe
+    0, 2, 4, // root, across the notch
+    4, 2, 3, // lower lobe
+  ]);
+  return fin;
 }

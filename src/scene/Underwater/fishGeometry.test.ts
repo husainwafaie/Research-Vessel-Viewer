@@ -52,4 +52,25 @@ describe('createFishGeometry', () => {
     const bigBox = big.boundingBox as THREE.Box3;
     expect(bigBox.max.z).toBeCloseTo(1, 1);
   });
+
+  it('has a forked tail — the rearmost points are lobe tips, not a flat edge', () => {
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+    let minZ = Infinity;
+    for (let i = 0; i < pos.count; i++) minZ = Math.min(minZ, pos.getZ(i));
+
+    // Every vertex at the very back of the fish sits well off the centreline
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getZ(i) < minZ + 1e-6) {
+        expect(Math.abs(pos.getY(i))).toBeGreaterThan(height * 0.5);
+      }
+    }
+    // ...and the centreline at the back is notched in front of the tips
+    let rearmostOnCentreline = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getY(i)) < 1e-6 && Math.abs(pos.getX(i)) < 1e-6) {
+        rearmostOnCentreline = Math.min(rearmostOnCentreline, pos.getZ(i));
+      }
+    }
+    expect(rearmostOnCentreline).toBeGreaterThan(minZ + length * 0.05);
+  });
 });
