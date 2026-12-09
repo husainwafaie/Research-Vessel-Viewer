@@ -2,7 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { mulberry32 } from '@lib/random';
-import { UNDERWATER_LIGHT_DIRECTION } from '@scene/Environment/sunConfig';
+import {
+  SUN_DIRECTION,
+  SUN_ELEVATION_DEG,
+  UNDERWATER_LIGHT_DIRECTION,
+} from '@scene/Environment/sunConfig';
 
 /**
  * LightShafts — crepuscular rays ("god rays") under the surface.
@@ -26,6 +30,32 @@ const FIELD_RADIUS_MIN = 6;
 const FIELD_RADIUS_MAX = 70;
 /** Per-unit-depth absorption: brightness × e^(y · k), y ≤ 0. */
 const DEPTH_ATTENUATION = 0.045;
+
+// ── Hull shadow ────────────────────────────────────────────────────────────
+// The ship blocks the sun, so no rays enter the water where it shades the
+// surface: its waterline footprint (beam ~16.5, length ~64, a margin added)
+// plus the shadow of the superstructure, cast away from the sun by
+// height / tan(elevation).
+const HULL_HALF_BEAM = 10;
+const HULL_HALF_LENGTH = 34;
+const SUPERSTRUCTURE_HEIGHT = 12;
+const SHADOW_OFFSET = (() => {
+  const reach =
+    SUPERSTRUCTURE_HEIGHT / Math.tan(THREE.MathUtils.degToRad(SUN_ELEVATION_DEG));
+  const away = new THREE.Vector2(-SUN_DIRECTION.x, -SUN_DIRECTION.z).normalize();
+  return away.multiplyScalar(reach);
+})();
+
+function inFootprint(x: number, z: number): boolean {
+  return (x / HULL_HALF_BEAM) ** 2 + (z / HULL_HALF_LENGTH) ** 2 < 1;
+}
+
+/** True where the vessel shades the water surface from the sun. */
+function inHullShadow(x: number, z: number): boolean {
+  return (
+    inFootprint(x, z) || inFootprint(x - SHADOW_OFFSET.x, z - SHADOW_OFFSET.y)
+  );
+}
 
 const RAY_VERT = /* glsl */ `
   attribute float aIntensity;
@@ -103,10 +133,15 @@ function buildRayField(): RayField {
   const intensities = new Float32Array(RAY_COUNT);
 
   for (let i = 0; i < RAY_COUNT; i++) {
-    const angle = rand() * Math.PI * 2;
-    const r =
-      FIELD_RADIUS_MIN + Math.sqrt(rand()) * (FIELD_RADIUS_MAX - FIELD_RADIUS_MIN);
-    const entry = new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+    // Rejection-sample entry points outside the hull's shadow (seeded, so
+    // the layout stays deterministic)
+    let entry: THREE.Vector3;
+    do {
+      const angle = rand() * Math.PI * 2;
+      const r =
+        FIELD_RADIUS_MIN + Math.sqrt(rand()) * (FIELD_RADIUS_MAX - FIELD_RADIUS_MIN);
+      entry = new THREE.Vector3(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+    } while (inHullShadow(entry.x, entry.z));
     // Centre the cylinder half its length down the light path
     const centre = entry.clone().addScaledVector(dir, RAY_LENGTH / 2);
     const width = 0.5 + rand() * 1.4;
