@@ -69,8 +69,10 @@ export function AppShell() {
       aria-label="R/V Pelagic Horizon — Interactive Explorer"
     >
       {/* ── Header ──────────────────────────────────────────── */}
-      <header className="absolute top-0 left-0 right-0 flex items-start justify-between p-4">
-        <div className="flex items-start gap-3 pointer-events-auto">
+      {/* Phones stack the title row above a wrapping row of controls;
+          sm+ keeps them side by side */}
+      <header className="absolute top-0 left-0 right-0 flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:justify-between sm:p-4">
+        <div className="flex items-center gap-3 pointer-events-auto sm:items-start">
           {/* Mobile systems toggle — hidden on md+ where sidebar is always visible */}
           {!isTourActive && (
             <button
@@ -87,17 +89,17 @@ export function AppShell() {
             </button>
           )}
           <div>
-            <div className="text-data text-ocean-500 text-xs uppercase tracking-widest mb-0.5">
+            <div className="hidden sm:block text-data text-ocean-500 text-xs uppercase tracking-widest mb-0.5">
               Oceanographic Research Vessel
             </div>
-            <h1 className="text-white text-lg font-light tracking-wide leading-none">
+            <h1 className="text-white text-lg font-light tracking-wide leading-none whitespace-nowrap">
               R/V Pelagic Horizon
             </h1>
           </div>
         </div>
 
         {/* ── Top-right controls ──────────────────────────── */}
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
           {/* Reset camera — hidden during tour (use Exit tour instead) */}
           {selectedId && !isTourActive && (
             <button
