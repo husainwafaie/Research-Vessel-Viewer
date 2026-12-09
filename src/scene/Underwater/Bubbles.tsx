@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
+import { getRoundSprite } from './roundSprite';
 
 const COUNT = 320; // halved at low render quality
 // Bubbles spawn in a tighter cluster around the hull (vessel is ~64 units long)
@@ -86,7 +87,8 @@ export function Bubbles() {
         />
       </bufferGeometry>
       <pointsMaterial
-        size={0.22}
+        size={0.28}
+        map={getRoundSprite()}
         color="#c8f0ff"
         transparent
         opacity={0.75}
