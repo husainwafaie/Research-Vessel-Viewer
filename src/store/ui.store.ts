@@ -17,6 +17,13 @@ function loadStoredQuality(): RenderQuality {
   }
 }
 
+/** Matches Tailwind's `md` breakpoint, below which the sidebar is a drawer. */
+const MOBILE_MAX_WIDTH = 767;
+
+function isSmallScreen(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth <= MOBILE_MAX_WIDTH;
+}
+
 interface UIState {
   activePanel: ActivePanel;
   sidebarExpanded: boolean;
@@ -44,7 +51,9 @@ interface UIActions {
 export const useUIStore = create<UIState & UIActions>()(
   subscribeWithSelector((set) => ({
   activePanel: null,
-  sidebarExpanded: true,
+  // On phones the sidebar is a drawer that would cover the ship on first
+  // load — start it closed. Desktop always shows it and ignores this flag.
+  sidebarExpanded: !isSmallScreen(),
   isLoading: true,
   loadingProgress: 0,
   audioMuted: false,
