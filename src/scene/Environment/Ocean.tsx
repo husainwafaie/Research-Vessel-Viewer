@@ -16,13 +16,72 @@ import { SUN_DIRECTION } from './sunConfig';
  *   - Lambertian sun term 0.3 → 0.03: water isn't a diffuse surface; the
  *     full term adds a whitish wash whenever the sun is high.
  */
-const WATER_SHADER_PATCHES: [string, string][] = [
+const PHYSICAL_PATCHES: [string, string][] = [
   ['float rf0 = 0.3;', 'float rf0 = 0.02;'],
   ['sunColor * diffuseLight * 0.3', 'sunColor * diffuseLight * 0.03'],
 ];
 
+/**
+ * Waterline foam: a broken band of churned water where the hull meets the
+ * sea, so the ship sits IN the ocean rather than on a sharp-edged mirror.
+ *
+ * The hull's waterplane is approximated by a superellipse
+ * (|x|/a)^p + (|z|/b)^p = 1 — boxy amidships, tapering toward bow and stern,
+ * a closer fit to a ship than an ellipse. Distance outside it is estimated
+ * by scaling the normalised radius by whichever axis dominates at that
+ * point, so the band keeps an even width all the way round. Two drifting
+ * octaves of value noise break the band into patches.
+ */
+const FOAM_FUNCTIONS = /* glsl */ `
+  float foamHash(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 19.19);
+    return fract(p.x * p.y);
+  }
+  float foamNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(foamHash(i), foamHash(i + vec2(1.0, 0.0)), f.x),
+      mix(foamHash(i + vec2(0.0, 1.0)), foamHash(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+  // Approximate distance (world units) outside the hull waterplane
+  float hullWaterlineDistance(vec2 p) {
+    const float A = 7.8;   // half-beam at the waterline
+    const float B = 31.0;  // half-length at the waterline
+    const float P = 2.6;   // superellipse exponent
+    float ux = pow(abs(p.x) / A, P);
+    float uz = pow(abs(p.y) / B, P);
+    float radius = pow(ux + uz, 1.0 / P);
+    float zWeight = uz / max(ux + uz, 1e-5);
+    return (radius - 1.0) * mix(A, B, zWeight);
+  }
+`;
+
+const FOAM_PATCHES: [string, string][] = [
+  [
+    '#include <shadowmask_pars_fragment>',
+    `#include <shadowmask_pars_fragment>\n${FOAM_FUNCTIONS}`,
+  ],
+  [
+    'vec3 outgoingLight = albedo;',
+    /* glsl */ `
+    float hullDist = hullWaterlineDistance(worldPosition.xz);
+    // Densest right at the hull, gone ~3.5 units out
+    float foamBand = 1.0 - smoothstep(0.0, 3.5, hullDist);
+    vec2 fp = worldPosition.xz;
+    float foamTex = foamNoise(fp * 0.9 + vec2(time * 0.6, time * 0.4)) * 0.6
+                  + foamNoise(fp * 2.4 - vec2(time * 0.5, -time * 0.8)) * 0.4;
+    float foam = foamBand * smoothstep(0.45, 0.75, foamTex + foamBand * 0.3);
+    vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);`,
+  ],
+];
+
 function patchWaterShader(material: THREE.ShaderMaterial): void {
-  for (const [from, to] of WATER_SHADER_PATCHES) {
+  for (const [from, to] of [...PHYSICAL_PATCHES, ...FOAM_PATCHES]) {
     if (!material.fragmentShader.includes(from)) {
       // three changed its Water shader — the ocean still renders, just
       // with the stock (milky) look, so warn rather than throw
