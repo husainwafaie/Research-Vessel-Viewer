@@ -63,7 +63,28 @@ const FISH_FRAG_COUNTERSHADE = /* glsl */ `
   diffuseColor.rgb *= mix(1.55, 0.35, smoothstep(-0.2, 0.7, vDorsal));
 `;
 
+// Silver glint, injected after <lights_fragment_end> (view-space `normal`
+// and geometryViewDir exist there). Fish scales are near-mirrors: when a
+// flank's reflection of the eye ray points up, it throws the bright light
+// overhead back at the viewer — the flash that makes a turning school
+// sparkle. "Overhead light" is the directional fog's up-tint (fogColor ×
+// 2^1.6), so glints dim with depth exactly as the water above does.
+const FISH_FRAG_GLINT = /* glsl */ `
+  vec3 fishUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float mirrorUp = max(dot(reflect(-geometryViewDir, normal), fishUpView), 0.0);
+  float silverFlank = 1.0 - smoothstep(-0.2, 0.7, vDorsal); // not the dark back
+  #ifdef USE_FOG
+    vec3 overheadLight = fogColor * 3.0;
+  #else
+    vec3 overheadLight = vec3(0.1, 0.3, 0.45);
+  #endif
+  totalEmissiveRadiance += overheadLight * pow(mirrorUp, 4.0) * silverFlank * 0.9;
+`;
+
 const WAG_AMP = 0.07; // lateral tail sweep at unit body length
+
+/** Peak roll about the swim axis, radians (~25°). */
+const ROLL_AMPLITUDE = 0.45;
 
 // Camera avoidance: fish within this radius of the viewer are displaced
 // radially outward, so pushing into a school parts it around the camera
@@ -252,7 +273,9 @@ function Species({ data }: { data: SpeciesData }) {
     const mat = new THREE.MeshStandardMaterial({
       color: cfg.color,
       roughness: 0.4,
-      metalness: 0.45,
+      // Low: metals take their colour from reflections, and there is no
+      // environment map underwater — the silver comes from the glint term
+      metalness: 0.1,
       side: THREE.DoubleSide, // tail fin is a flat quad
     });
     mat.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
@@ -269,6 +292,10 @@ function Species({ data }: { data: SpeciesData }) {
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>\n${FISH_FRAG_COUNTERSHADE}`,
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>\n${FISH_FRAG_GLINT}`,
         );
       shaderUniforms.current = shader.uniforms;
     };
@@ -315,7 +342,7 @@ function Species({ data }: { data: SpeciesData }) {
     if (!mesh) return;
 
     const t = clock.getElapsedTime();
-    const { schools, offsets, wanderFreq, wanderPhase, scales } = data;
+    const { schools, offsets, wanderFreq, wanderPhase, scales, phases } = data;
 
     // Drive the GPU tail-wag (uniforms exist once the shader has compiled)
     if (shaderUniforms.current) shaderUniforms.current.uTime.value = t;
@@ -392,6 +419,11 @@ function Species({ data }: { data: SpeciesData }) {
         dummy.position.set(posX, posY, posZ);
         lookTarget.set(posX + velX, posY + velY, posZ + velZ);
         dummy.lookAt(lookTarget);
+        // Brief rolls about the swim axis: cubed sine keeps fish upright
+        // most of the time, tipping the silver flank toward the light in
+        // short flashes that ripple through the school
+        const roll = Math.sin(t * (0.5 + fx) + phases[i]);
+        dummy.rotateZ(ROLL_AMPLITUDE * roll * roll * roll);
         dummy.scale.setScalar(scales[i]);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
