@@ -19,3 +19,36 @@ function calcSunPosition(elevationDeg: number, azimuthDeg: number): THREE.Vector
 
 export const SUN_POSITION  = calcSunPosition(SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG);
 export const SUN_DIRECTION = SUN_POSITION.clone().normalize();
+
+/** Refractive index of seawater (air ≈ 1). */
+export const WATER_IOR = 1.333;
+
+/**
+ * Snell refraction of a unit ray `incident` at a surface with unit normal
+ * `normal` (facing the incident side), η = n₁/n₂. Same contract as GLSL
+ * refract(): returns the zero vector under total internal reflection.
+ */
+export function refractRay(
+  incident: THREE.Vector3,
+  normal: THREE.Vector3,
+  eta: number,
+): THREE.Vector3 {
+  const cosI = normal.dot(incident);
+  const k = 1 - eta * eta * (1 - cosI * cosI);
+  if (k < 0) return new THREE.Vector3();
+  return incident
+    .clone()
+    .multiplyScalar(eta)
+    .sub(normal.clone().multiplyScalar(eta * cosI + Math.sqrt(k)));
+}
+
+/**
+ * Direction sunlight travels once it has entered the water — downward and
+ * bent toward vertical (sun at 50° elevation → ~29° from vertical below the
+ * surface). Every underwater light ray is parallel to this.
+ */
+export const UNDERWATER_LIGHT_DIRECTION = refractRay(
+  SUN_DIRECTION.clone().negate(),
+  new THREE.Vector3(0, 1, 0),
+  1 / WATER_IOR,
+).normalize();

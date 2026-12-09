@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 
-import { Ocean, VesselSky, Lighting, Atmosphere } from './Environment';
+import { Ocean, VesselSky, SkyEnvironment, Lighting, Atmosphere } from './Environment';
 import { CameraController } from './Camera/CameraController';
 import { VesselModel } from './Vessel/VesselModel';
 import { ComponentHotspots } from './Vessel/ComponentHotspots';
@@ -101,6 +101,9 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         {/* Sky dome hidden underwater — the camera is below the skybox sphere
             so it would render incorrectly and break the underwater look */}
         {!isUnderwater && <VesselSky />}
+        {/* Sky reflections on PBR materials — surface only: underwater,
+            open-sky lighting on the hull and fish would be wrong */}
+        {!isUnderwater && <SkyEnvironment />}
         <Lighting />
         <Ocean />
         {/* Hull and its hotspot markers heave, pitch, and roll as one body */}

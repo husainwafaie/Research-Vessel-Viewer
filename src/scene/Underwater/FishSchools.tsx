@@ -35,19 +35,56 @@ const FISH_VERT_DECLS = /* glsl */ `
   uniform float uTime;
   uniform float uTailFreq;
   uniform float uWagAmp;
+  uniform float uHalfHeight;
   attribute float aPhase;
+  varying float vDorsal;
 `;
 
 // Injected after <begin_vertex> ("transformed" now exists). Local z runs
 // tail (−0.7 incl. fin) → head (+0.5); the wag weight ramps up toward the
 // tail and the position.z term turns the sine into a travelling body wave.
+// vDorsal is local height normalised to −1 (belly) … +1 (back).
 const FISH_VERT_WAG = /* glsl */ `
   float tailWeight = 1.0 - smoothstep(-0.5, 0.35, position.z);
   transformed.x += sin(uTime * uTailFreq + aPhase + position.z * 4.0)
                    * uWagAmp * tailWeight;
+  vDorsal = position.y / uHalfHeight;
+`;
+
+const FISH_FRAG_DECLS = /* glsl */ `
+  varying float vDorsal;
+`;
+
+// Countershading, injected after <color_fragment> so it scales the
+// per-instance tint: dark back, silvery flanks and belly — the camouflage
+// almost every open-water fish wears. Shading by body height rather than by
+// normal keeps the flattened flanks (what side views mostly see) graded.
+const FISH_FRAG_COUNTERSHADE = /* glsl */ `
+  diffuseColor.rgb *= mix(1.55, 0.35, smoothstep(-0.2, 0.7, vDorsal));
+`;
+
+// Silver glint, injected after <lights_fragment_end> (view-space `normal`
+// and geometryViewDir exist there). Fish scales are near-mirrors: when a
+// flank's reflection of the eye ray points up, it throws the bright light
+// overhead back at the viewer — the flash that makes a turning school
+// sparkle. "Overhead light" is the directional fog's up-tint (fogColor ×
+// 2^1.6), so glints dim with depth exactly as the water above does.
+const FISH_FRAG_GLINT = /* glsl */ `
+  vec3 fishUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float mirrorUp = max(dot(reflect(-geometryViewDir, normal), fishUpView), 0.0);
+  float silverFlank = 1.0 - smoothstep(-0.2, 0.7, vDorsal); // not the dark back
+  #ifdef USE_FOG
+    vec3 overheadLight = fogColor * 3.0;
+  #else
+    vec3 overheadLight = vec3(0.1, 0.3, 0.45);
+  #endif
+  totalEmissiveRadiance += overheadLight * pow(mirrorUp, 4.0) * silverFlank * 0.9;
 `;
 
 const WAG_AMP = 0.07; // lateral tail sweep at unit body length
+
+/** Peak roll about the swim axis, radians (~25°). */
+const ROLL_AMPLITUDE = 0.45;
 
 // Camera avoidance: fish within this radius of the viewer are displaced
 // radially outward, so pushing into a school parts it around the camera
@@ -236,23 +273,37 @@ function Species({ data }: { data: SpeciesData }) {
     const mat = new THREE.MeshStandardMaterial({
       color: cfg.color,
       roughness: 0.4,
-      metalness: 0.45,
+      // Low: metals take their colour from reflections, and there is no
+      // environment map underwater — the silver comes from the glint term
+      metalness: 0.1,
       side: THREE.DoubleSide, // tail fin is a flat quad
     });
     mat.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
       shader.uniforms.uTime = { value: 0 };
       shader.uniforms.uTailFreq = { value: cfg.tailFreq };
       shader.uniforms.uWagAmp = { value: WAG_AMP };
+      // Geometry is built at unit length with height = bodyAspect
+      shader.uniforms.uHalfHeight = { value: cfg.bodyAspect / 2 };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${FISH_VERT_DECLS}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${FISH_VERT_WAG}`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${FISH_FRAG_DECLS}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>\n${FISH_FRAG_COUNTERSHADE}`,
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>\n${FISH_FRAG_GLINT}`,
+        );
       shaderUniforms.current = shader.uniforms;
     };
     // Distinct cache key: three must not share this patched program with
     // vanilla MeshStandardMaterials elsewhere in the scene
     mat.customProgramCacheKey = () => `fish-${cfg.name}`;
     return mat;
-  }, [cfg.color, cfg.name, cfg.tailFreq]);
+  }, [cfg.bodyAspect, cfg.color, cfg.name, cfg.tailFreq]);
 
   // R3F only calls InstancedMesh.dispose() on unmount, which frees neither
   // geometry nor material — dispose them explicitly or every dive/surface
@@ -291,7 +342,7 @@ function Species({ data }: { data: SpeciesData }) {
     if (!mesh) return;
 
     const t = clock.getElapsedTime();
-    const { schools, offsets, wanderFreq, wanderPhase, scales } = data;
+    const { schools, offsets, wanderFreq, wanderPhase, scales, phases } = data;
 
     // Drive the GPU tail-wag (uniforms exist once the shader has compiled)
     if (shaderUniforms.current) shaderUniforms.current.uTime.value = t;
@@ -368,6 +419,11 @@ function Species({ data }: { data: SpeciesData }) {
         dummy.position.set(posX, posY, posZ);
         lookTarget.set(posX + velX, posY + velY, posZ + velZ);
         dummy.lookAt(lookTarget);
+        // Brief rolls about the swim axis: cubed sine keeps fish upright
+        // most of the time, tipping the silver flank toward the light in
+        // short flashes that ripple through the school
+        const roll = Math.sin(t * (0.5 + fx) + phases[i]);
+        dummy.rotateZ(ROLL_AMPLITUDE * roll * roll * roll);
         dummy.scale.setScalar(scales[i]);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
