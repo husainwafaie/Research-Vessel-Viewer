@@ -51,16 +51,31 @@ export function hullWaterlineY(x: number, z: number, pose: VesselPose): number {
   return pose.heave - z * Math.sin(pose.pitch) + x * Math.sin(pose.roll);
 }
 
-const DT = 1 / 30;
+/** Central-difference step for rise rates, seconds. */
+export const RISE_DT = 1 / 30;
 
 /**
  * Rate at which the sea climbs the hull at (x, z), m/s: positive while the
  * water rises against the plating faster than the hull rises with it —
  * when a swell slams into the side, which is when spray flies.
+ *
+ * `before`/`after` are the vessel poses at t ∓ RISE_DT, so callers sampling
+ * many points per frame compute them once.
  */
+export function riseSpeedBetween(
+  x: number,
+  z: number,
+  t: number,
+  before: VesselPose,
+  after: VesselPose,
+): number {
+  const gapAfter = waveHeight(x, z, t + RISE_DT) - hullWaterlineY(x, z, after);
+  const gapBefore = waveHeight(x, z, t - RISE_DT) - hullWaterlineY(x, z, before);
+  return (gapAfter - gapBefore) / (2 * RISE_DT);
+}
+
 export function relativeRiseSpeed(x: number, z: number, t: number): number {
-  const gap = (tt: number) => waveHeight(x, z, tt) - hullWaterlineY(x, z, vesselMotionAt(tt));
-  return (gap(t + DT) - gap(t - DT)) / (2 * DT);
+  return riseSpeedBetween(x, z, t, vesselMotionAt(t - RISE_DT), vesselMotionAt(t + RISE_DT));
 }
 
 /** GLSL constants for the outline, so shaders use the same hull. */
