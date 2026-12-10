@@ -6,6 +6,15 @@ import * as THREE from 'three';
 import { SUN_DIRECTION } from './sunConfig';
 import { WAVES_GLSL } from './oceanWaves';
 import { createOceanGeometry } from './oceanGeometry';
+import { useSceneStore } from '@store/scene.store';
+import {
+  computeLens,
+  createLensState,
+  createLensUniforms,
+  LENS_GLSL,
+  writeLensUniforms,
+  type LensUniforms,
+} from './waterlineLens';
 
 /**
  * Physical retune of three's example Water shader.
@@ -112,7 +121,15 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
 ];
 
 const WAVE_FRAGMENT_PATCHES: [string, string][] = [
-  ['varying vec4 worldPosition;', 'varying vec4 worldPosition;\n  varying vec3 vWaveNormal;'],
+  ['varying vec4 worldPosition;', `varying vec4 worldPosition;\n  varying vec3 vWaveNormal;\n${LENS_GLSL}`],
+  // Waterline lens: where the dome port is under water, the camera is
+  // looking at the hull through water, not at the surface from above — cut
+  // the surface away so the WaterlineLens effect sees what lies beneath
+  [
+    '#include <logdepthbuf_fragment>',
+    `#include <logdepthbuf_fragment>
+    if ( uLensActive > 0.5 && lensWaterSide( normalize( worldPosition.xyz - cameraPosition ) ) < 0.0 ) discard;`,
+  ],
   [
     'vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );',
     `vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 )
@@ -136,7 +153,7 @@ function applyPatches(
   }
 }
 
-function patchWaterShader(material: THREE.ShaderMaterial): void {
+function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUniforms): void {
   applyPatches(material, 'fragmentShader', [
     ...PHYSICAL_PATCHES,
     ...FOAM_PATCHES,
@@ -144,12 +161,15 @@ function patchWaterShader(material: THREE.ShaderMaterial): void {
   ]);
   applyPatches(material, 'vertexShader', WAVE_VERTEX_PATCHES);
   material.uniforms.uWaveTime = { value: 0 };
+  Object.assign(material.uniforms, lensUniforms);
 }
 
 export function Ocean() {
   const waterNormals = useTexture('/textures/waternormals.jpg');
   const waterRef = useRef<Water | null>(null);
   const { scene } = useThree();
+  const lensUniforms = useRef(createLensUniforms()).current;
+  const lens = useRef(createLensState()).current;
 
   useEffect(() => {
     waterNormals.wrapS = THREE.RepeatWrapping;
@@ -172,7 +192,7 @@ export function Ocean() {
       fog: true,
     });
     // Before first render, so the patched source is what compiles
-    patchWaterShader(water.material as THREE.ShaderMaterial);
+    patchWaterShader(water.material as THREE.ShaderMaterial, lensUniforms);
 
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0;
@@ -185,15 +205,18 @@ export function Ocean() {
       scene.remove(water);
       waterGeometry.dispose();
     };
-  }, [scene, waterNormals]);
+  }, [scene, waterNormals, lensUniforms]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     if (!waterRef.current) return;
     const mat = waterRef.current.material as THREE.ShaderMaterial;
     mat.uniforms['time'].value += delta * 0.35;
     // Absolute clock time, not accumulated deltas: the vessel samples the
     // same waves in JS on this clock, so hull and water must agree exactly
-    mat.uniforms['uWaveTime'].value = clock.getElapsedTime();
+    const t = clock.getElapsedTime();
+    mat.uniforms['uWaveTime'].value = t;
+    computeLens(camera.position, t, useSceneStore.getState().isSubmerged, lens);
+    writeLensUniforms(lensUniforms, lens, t);
   });
 
   return null;
