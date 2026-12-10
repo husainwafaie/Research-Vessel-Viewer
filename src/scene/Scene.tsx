@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 import { Ocean, VesselSky, SkyEnvironment, Lighting, Atmosphere } from './Environment';
 import { CameraController } from './Camera/CameraController';
+import { WaterlineBob } from './Camera/WaterlineBob';
 import { VesselModel } from './Vessel/VesselModel';
 import { ComponentHotspots } from './Vessel/ComponentHotspots';
 import { MeshHighlighter } from './Vessel/MeshHighlighter';
@@ -123,6 +124,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
 
       {/* Camera controller always active, not behind Suspense */}
       <CameraController />
+      {/* A camera parked at the sea surface floats on the swell */}
+      <WaterlineBob />
 
       {/* Tour driver — listens to tour store, focuses camera, auto-advances */}
       <TourDriver />

@@ -177,6 +177,7 @@ export function Ocean() {
   const { scene } = useThree();
   const lensUniforms = useRef(createLensUniforms()).current;
   const lens = useRef(createLensState()).current;
+  const waveTime = useRef(0);
 
   useEffect(() => {
     waterNormals.wrapS = THREE.RepeatWrapping;
@@ -205,6 +206,17 @@ export function Ocean() {
     water.position.y = 0;
     water.renderOrder = 0;
 
+    // Lens state is computed at draw time from the camera actually used:
+    // camera offsets applied late in the frame (the waterline bob) must
+    // reach this cut-away and the WaterlineLens effect identically, or a
+    // sliver opens along the meniscus
+    const drawMirror = water.onBeforeRender;
+    water.onBeforeRender = (renderer, scn, camera, ...rest) => {
+      computeLens(camera.position, waveTime.current, useSceneStore.getState().isSubmerged, lens);
+      writeLensUniforms(lensUniforms, lens, waveTime.current);
+      drawMirror.call(water, renderer, scn, camera, ...rest);
+    };
+
     scene.add(water);
     waterRef.current = water;
 
@@ -212,9 +224,9 @@ export function Ocean() {
       scene.remove(water);
       waterGeometry.dispose();
     };
-  }, [scene, waterNormals, lensUniforms]);
+  }, [scene, waterNormals, lensUniforms, lens]);
 
-  useFrame(({ clock, camera }, delta) => {
+  useFrame(({ clock }, delta) => {
     if (!waterRef.current) return;
     const mat = waterRef.current.material as THREE.ShaderMaterial;
     mat.uniforms['time'].value += delta * 0.35;
@@ -224,8 +236,7 @@ export function Ocean() {
     mat.uniforms['uWaveTime'].value = t;
     const pose = vesselMotionAt(t);
     (mat.uniforms['uHullPose'].value as THREE.Vector3).set(pose.heave, pose.pitch, pose.roll);
-    computeLens(camera.position, t, useSceneStore.getState().isSubmerged, lens);
-    writeLensUniforms(lensUniforms, lens, t);
+    waveTime.current = t;
   });
 
   return null;
