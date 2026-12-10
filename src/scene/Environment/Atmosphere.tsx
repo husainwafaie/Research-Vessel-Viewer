@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { installDirectionalFog } from './directionalFog';
+import { SHALLOW_WATER_COLOR, SHALLOW_WATER_DENSITY } from './waterPalette';
 
 // Shader chunks are read at compile time — install at module load, before
 // any material compiles
@@ -20,10 +21,10 @@ const SURFACE_DENSITY = 0.0007;
 // looking up and darkens them looking down. Open-ocean water is clear —
 // depth reads as darkness, not murk — so density stays low and the colour
 // does the work. Background equals fog so the far horizon has no seam.
-// Shallow (just below the surface)
-const SHALLOW_BG      = new THREE.Color('#0e4a6e');
+// Shallow (just below the surface) — shared with the waterline lens
+const SHALLOW_BG      = SHALLOW_WATER_COLOR;
 const SHALLOW_FOG     = SHALLOW_BG;
-const SHALLOW_DENSITY = 0.012;
+const SHALLOW_DENSITY = SHALLOW_WATER_DENSITY;
 
 // Deep (seafloor). Still blue overhead: the twilight zone starts ~200 m
 const DEEP_BG         = new THREE.Color('#04182a');

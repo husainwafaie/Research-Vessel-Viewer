@@ -8,6 +8,7 @@ import {
 } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { useSceneStore } from '@store/scene.store';
+import { WaterlineLens } from './WaterlineLens';
 
 /**
  * PostProcessing — all post-processing passes for the main scene.
@@ -16,7 +17,9 @@ import { useSceneStore } from '@store/scene.store';
  * parameters based on camera mode without lifting state outside the canvas.
  *
  * Passes:
- *   Bloom          — always on; lower threshold (0.70) catches emissive pulse
+ *   WaterlineLens  — split above/below view with the camera at the surface;
+ *                    a no-op elsewhere
+ *   Bloom         — always on; lower threshold (0.70) catches emissive pulse
  *   Vignette       — always on; subtle edge darkening for cinematic feel
  *   DepthOfField   — active in 'focused' mode; bokehScale=0 prevents rebuild
  *   WaterEffect    — active underwater only; UV-warp distortion that makes
@@ -35,6 +38,9 @@ export function PostProcessing() {
 
   return (
     <EffectComposer>
+      {/* First: samples the raw scene render (its own convolution pass) */}
+      <WaterlineLens />
+
       <Bloom
         luminanceThreshold={isUnderwater ? 0.50 : 0.70}
         luminanceSmoothing={0.85}
