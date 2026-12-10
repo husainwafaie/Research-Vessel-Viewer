@@ -4,7 +4,7 @@ import type { Tour } from '@domain/types';
  * Beneath the Hull — underwater guided tour.
  *
  * Uses camera steps (explicit poses) rather than component focus: the tour
- * descends below the waterline and visits the underwater environment built
+ * opens with a split view at the waterline, descends below it, and visits the underwater environment built
  * around the vessel — hull caustics, fish schools, god rays, bioluminescent
  * drifters, and the seafloor. CameraDepthWatcher switches the underwater
  * visuals and controls automatically as the camera submerges, and returns
@@ -17,9 +17,20 @@ export const beneathTheHullTour: Tour = {
   id: 'beneath_the_hull',
   name: 'Beneath the Hull',
   description:
-    'Dive below the waterline and descend through the water column — from the sunlit hull down to the seafloor 150 metres below.',
-  estimatedDurationMs: 47000,
+    'Settle at the waterline, dive below it, and descend through the water column — from the sunlit hull down to the seafloor 150 metres below.',
+  estimatedDurationMs: 56000,
   steps: [
+    {
+      // Must stay FIRST: the dome-port split only renders while the scene is
+      // in surface mode, and the tour always starts from the surface. Camera
+      // y = 0 sits on the mean sea level; the target is low enough to stay
+      // inside the surface orbit's polar limit, so the pose settles
+      title: 'At the waterline',
+      camera: { position: [48, 0, 40], target: [0, -6.5, -4] },
+      narration:
+        'Half in, half out — the view from a camera dome resting on the sea. Above the line the hull is sunlit steel; below it, the water has already absorbed the red of the anti-fouling paint. Watch the swell wash over the lens as it rolls past the ship.',
+      dwellMs: 9000,
+    },
     {
       title: 'Below the waterline',
       camera: { position: [18, -10, 40], target: [0, -3, 0] },
