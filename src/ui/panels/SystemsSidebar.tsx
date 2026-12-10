@@ -70,7 +70,8 @@ export function SystemsSidebar() {
             exit={{ x: -280, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 32 }}
             id="systems-nav"
-            className="absolute left-4 top-16 bottom-16 w-56 md:w-64 flex flex-col pointer-events-auto z-20"
+            // Phones: below the two-row header; sm+: below the single row
+            className="absolute left-4 top-28 sm:top-16 bottom-16 w-56 md:w-64 flex flex-col pointer-events-auto z-20"
             aria-label="Vessel systems navigation"
           >
             <div className="glass rounded-xl overflow-hidden flex flex-col h-full">

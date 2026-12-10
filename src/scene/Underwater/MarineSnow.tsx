@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
+import { getRoundSprite } from './roundSprite';
 
 const COUNT = 700; // halved at low render quality
 // Spread radius around the camera in world units
@@ -95,7 +96,8 @@ export function MarineSnow() {
         />
       </bufferGeometry>
       <pointsMaterial
-        size={0.10}
+        size={0.14}
+        map={getRoundSprite()}
         color="#8dd8f8"
         transparent
         opacity={0.55}

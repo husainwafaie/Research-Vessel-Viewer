@@ -22,7 +22,9 @@ export function DepthGauge() {
 
   return (
     <div
-      className="absolute bottom-20 right-4 pointer-events-none"
+      // Phones: top-right under the header — the full-width tour panel and
+      // component sheet occupy the bottom. sm+: bottom-right as before.
+      className="absolute top-28 right-3 pointer-events-none sm:top-auto sm:bottom-20 sm:right-4"
       role="status"
       aria-label={`Current depth: ${depth.toFixed(1)} metres`}
     >

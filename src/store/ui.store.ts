@@ -7,14 +7,32 @@ export type RenderQuality = 'high' | 'low';
 
 const QUALITY_STORAGE_KEY = 'rvv-quality';
 
+// Touch-first devices (phones, tablets) default to low quality — mobile
+// GPUs and thermals struggle with the full particle and tessellation load.
+// A choice the user has saved always wins.
+function defaultQuality(): RenderQuality {
+  const touch =
+    typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  return touch ? 'low' : 'high';
+}
+
 // Read once at module init; localStorage can throw in private/locked-down
-// browsing modes, so failures just fall back to high
+// browsing modes, so failures fall back to the device default
 function loadStoredQuality(): RenderQuality {
   try {
-    return localStorage.getItem(QUALITY_STORAGE_KEY) === 'low' ? 'low' : 'high';
+    const stored = localStorage.getItem(QUALITY_STORAGE_KEY);
+    if (stored === 'low' || stored === 'high') return stored;
   } catch {
-    return 'high';
+    /* fall through */
   }
+  return defaultQuality();
+}
+
+/** Matches Tailwind's `md` breakpoint, below which the sidebar is a drawer. */
+const MOBILE_MAX_WIDTH = 767;
+
+function isSmallScreen(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth <= MOBILE_MAX_WIDTH;
 }
 
 interface UIState {
@@ -44,7 +62,9 @@ interface UIActions {
 export const useUIStore = create<UIState & UIActions>()(
   subscribeWithSelector((set) => ({
   activePanel: null,
-  sidebarExpanded: true,
+  // On phones the sidebar is a drawer that would cover the ship on first
+  // load — start it closed. Desktop always shows it and ignores this flag.
+  sidebarExpanded: !isSmallScreen(),
   isLoading: true,
   loadingProgress: 0,
   audioMuted: false,

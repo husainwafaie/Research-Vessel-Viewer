@@ -1,0 +1,105 @@
+/**
+ * oceanWaves — the sea state, defined once for GPU and CPU.
+ *
+ * A sum of Gerstner (trochoidal) waves: each surface point moves in a
+ * vertical circle, so crests sharpen and troughs flatten like real swell
+ * instead of the symmetric bumps of plain sines. Two consumers share it:
+ *   - WAVES_GLSL: the ocean vertex shader displaces its grid and derives
+ *     per-vertex normals from it
+ *   - waveHeight(): the JS mirror the vessel samples to heave, pitch, and
+ *     roll on the same water the viewer sees
+ *
+ * The two implementations must stay formula-identical; tests guard the
+ * shared constants and the physics (deep-water dispersion ω² = g·k).
+ */
+
+export interface WaveSpec {
+  /** Travel direction in world XZ (normalised on use). */
+  direction: [number, number];
+  /** Crest-to-crest distance, world units (≈ metres). */
+  wavelength: number;
+  /** Crest height above mean level. */
+  amplitude: number;
+  /** 0 = sine-like, 1 = sharpest crest before the surface would loop. */
+  sharpness: number;
+  phase: number;
+}
+
+/** Moderate sea: a long swell with shorter wind waves riding on it. */
+export const WAVES: WaveSpec[] = [
+  { direction: [0.8, 0.6], wavelength: 80, amplitude: 0.55, sharpness: 0.55, phase: 0.0 },
+  { direction: [0.3, 1.0], wavelength: 45, amplitude: 0.3, sharpness: 0.6, phase: 1.7 },
+  { direction: [-0.6, 0.8], wavelength: 22, amplitude: 0.14, sharpness: 0.7, phase: 3.1 },
+  { direction: [1.0, -0.2], wavelength: 12, amplitude: 0.07, sharpness: 0.7, phase: 4.6 },
+];
+
+export const GRAVITY = 9.8;
+
+/** Peak displacement above (or below) mean sea level. */
+export const MAX_WAVE_HEIGHT = WAVES.reduce((sum, w) => sum + w.amplitude, 0);
+
+interface DerivedWave {
+  dx: number;
+  dz: number;
+  k: number; // wavenumber 2π/λ
+  omega: number; // angular frequency, deep-water dispersion √(g·k)
+  q: number; // horizontal (Gerstner) displacement factor
+  a: number;
+  phase: number;
+}
+
+export const DERIVED_WAVES: DerivedWave[] = WAVES.map((w) => {
+  const len = Math.hypot(w.direction[0], w.direction[1]);
+  const k = (2 * Math.PI) / w.wavelength;
+  return {
+    dx: w.direction[0] / len,
+    dz: w.direction[1] / len,
+    k,
+    omega: Math.sqrt(GRAVITY * k),
+    // Spread the sharpness budget across waves: Σ q·k·a ≤ 1 keeps the
+    // surface from folding over itself
+    q: w.sharpness / (k * w.amplitude * WAVES.length),
+    a: w.amplitude,
+    phase: w.phase,
+  };
+});
+
+/**
+ * Surface height above mean level at world (x, z), time t. Evaluates the
+ * vertical component at the rest position — exact for the vertex, and a
+ * close approximation of the displaced surface for these gentle slopes.
+ */
+export function waveHeight(x: number, z: number, t: number): number {
+  let h = 0;
+  for (const w of DERIVED_WAVES) {
+    h += w.a * Math.sin(w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase);
+  }
+  return h;
+}
+
+const f = (n: number) => n.toFixed(6);
+
+/**
+ * GLSL: `vec3 gerstnerDisplace(vec2 xz, float t, out vec3 normal)` returns
+ * the displacement of the rest point (x, 0, z) and its surface normal.
+ * Generated from DERIVED_WAVES (unrolled — no uniform arrays needed).
+ */
+export const WAVES_GLSL = /* glsl */ `
+  vec3 gerstnerDisplace(vec2 xz, float t, out vec3 normal) {
+    vec3 d = vec3(0.0);
+    vec3 n = vec3(0.0, 1.0, 0.0);
+    float theta;
+${DERIVED_WAVES.map(
+  (w) => `
+    theta = ${f(w.k)} * dot(vec2(${f(w.dx)}, ${f(w.dz)}), xz) - ${f(w.omega)} * t + ${f(w.phase)};
+    d.x += ${f(w.q * w.a * w.dx)} * cos(theta);
+    d.z += ${f(w.q * w.a * w.dz)} * cos(theta);
+    d.y += ${f(w.a)} * sin(theta);
+    n.x -= ${f(w.dx * w.k * w.a)} * cos(theta);
+    n.z -= ${f(w.dz * w.k * w.a)} * cos(theta);
+    n.y -= ${f(w.q * w.k * w.a)} * sin(theta);`,
+).join('')}
+    normal = normalize(n);
+    return d;
+  }
+`;

@@ -47,7 +47,9 @@ export function ComponentPanel() {
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="absolute right-4 top-16 bottom-16 w-80 flex flex-col gap-3 pointer-events-auto"
+        // Phones: a scrollable bottom sheet that leaves the ship and header
+        // visible, layered over the footer hints. sm+: the right-hand column.
+        className="absolute inset-x-3 bottom-3 z-30 max-h-[55vh] overflow-y-auto flex flex-col gap-3 pointer-events-auto sm:inset-x-auto sm:right-4 sm:top-16 sm:bottom-16 sm:z-auto sm:w-80 sm:max-h-none sm:overflow-visible"
         aria-label={`Component details: ${component.name}`}
         role="complementary"
       >
