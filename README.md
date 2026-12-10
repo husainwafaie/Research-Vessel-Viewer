@@ -17,7 +17,7 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 - **Guided tours** — a narrated surface tour of the vessel's scientific systems, and a "Beneath the Hull" dive tour that opens with a half-above, half-below split view at the waterline, then descends the full water column with depth-aware narration
 - **Physically-grounded water optics** — Snell's window seen from below, god rays bent by real refraction, Fresnel-correct ocean reflectance, and fog that is bright looking up and dark looking down
 - **A living ocean** — ~200 instanced fish across three species: GPU tail undulation, countershading, and silver flank glints as they roll; schools part around the camera
-- **A ship that rides the sea** — Gerstner swell displaced on the GPU, with the hull heaving, pitching, and rolling on the very waves you see; a foam band at the waterline; sky reflections on steel and glass from a captured environment map
+- **A ship that rides the sea** — Gerstner swell displaced on the GPU, with the hull heaving, pitching, and rolling on the very waves you see; foam that piles up and spray that flies where the swell slams into the hull; sky reflections on steel and glass from a captured environment map
 - **Fully procedural** — every effect (geometry, textures, audio) is generated in code; the only binary assets are the vessel model and one water normal map
 - **Procedural soundscape** — pressure rumble, surge swells, and synthesized whale calls built from WebAudio primitives, scaling with depth
 
@@ -54,7 +54,7 @@ Underwater, three systems describe the *same* physical light field, so they neve
 
 - **Directional fog** overrides three.js's shared fog shader chunks once, so every fogged material gets it: fog colour is scaled by `2^(1.6 × view-ray elevation)` — bright scattered daylight overhead, dark depths below. The world-space view direction comes from `vec4(mvPosition.xyz, 0) * viewMatrix` (the transpose is the inverse rotation), which works for instanced meshes with no extra uniforms.
 - **The water-column light** is a hemisphere light whose sky/ground colours are recomputed each frame from the live fog colour with the same gain — down-welling and up-welling light — so lighting and haze darken together with depth.
-- **Snell's window**: the underside of the surface is shaded per pixel. Light crosses water → air only while `sin θ · 1.333 < 1`; GLSL `refract()` returns the transmitted ray (zero under total internal reflection), which also places the refracted sun. Outside the ~48.6° window the surface mirrors the water column below, tinted by the same fog gradient.
+- **Snell's window**: the underside of the surface is the same Gerstner swell seen from below (same grid, same shared GLSL), shaded per pixel. Light crosses water → air only while `sin θ · 1.333 < 1`; GLSL `refract()` returns the transmitted ray (zero under total internal reflection), which also places the refracted sun. Outside the ~48.6° window the surface mirrors the water column below, tinted by the same fog gradient.
 
 ### The underwater stack
 
@@ -77,8 +77,9 @@ Each effect is a self-contained component that mounts only while submerged:
 | Ocean | three's example `Water` shader, patched before compile to physical values: Fresnel F0 0.3 → 0.02 (water's real reflectance) and the Lambertian sun term removed — together they turned the sea into a milky mirror. Distant water fades into horizon haze. |
 | Gerstner waves | Four trochoidal waves (a long swell plus wind waves) with deep-water dispersion `ω = √(g·k)` and total steepness kept under the fold-over limit. Defined **once** in `oceanWaves.ts` as generated GLSL + a JS mirror. The vertex shader displaces a radial grid (dense near the ship, geometric rings out to the horizon, ~46k vertices) and feeds the wave normals into the shading so swells catch the light. |
 | Vessel motion | The hull samples the JS wave mirror at 32 points across its waterplane and least-squares fits a plane: offset → heave, slopes → pitch and roll. Averaging over a 60 m hull filters out short chop the way a real ship does, and sharing the shader's clock keeps hull and water in phase. Tests check bounds, smoothness, and that the tilt signs match three.js rotations. Hotspots ride along. |
-| Waterline split view | Modelled as a dome port: a pixel is under water where its ray leaves the dome below the local wave plane, so the meniscus rises, falls, and tilts as swells pass. One shared GLSL test drives two consumers — the ocean **discards** itself below the meniscus, and a post effect (its own convolution pass, reading scene depth) refracts, blurs, absorbs red, and fogs that region in the dive's palette. |
-| Waterline foam | A superellipse approximation of the hull's waterplane drives a noise-broken foam band, distance-normalised per axis so it keeps an even width around bow and stern. |
+| Waterline split view | Modelled as a dome port: a pixel is under water where its ray leaves the dome below the local wave plane, so the meniscus rises, falls, and tilts as swells pass. One shared GLSL test drives two consumers — the ocean **discards** itself below the meniscus, and a post effect (its own convolution pass, reading scene depth) refracts, blurs, absorbs red, and fogs that region in the dive's palette. The camera rides most of each swell (CameraDrift's remove-before-controls, re-add-after trick keeps the bob out of orbit state); the rest washes over the dome. Both consumers compute the lens at draw time from the camera actually rendered, so a late camera offset can't open a seam along the meniscus. |
+| Waterline foam | A superellipse approximation of the hull's waterplane drives a noise-broken foam band, distance-normalised per axis so it keeps an even width around bow and stern. Where the sea stands above the heaving hull's waterline the band widens and thickens, so foam piles up on whichever side the swell hits. |
+| Hull spray | 56 emitters ring the waterplane, each measuring how fast the sea climbs the plating relative to the moving hull. Hard slams launch droplets ballistically from a fixed 700-slot ring-buffer pool (no per-frame allocation); they die as they fall back under the waves. |
 | Sky and reflections | The Preetham sky is scaled into display range (it outputs ~10× too bright for a high sun), then captured once into a cube map that lights the ship's PBR materials. Unmounted underwater. |
 
 ### Bugs worth knowing about
@@ -102,7 +103,7 @@ A few of the most instructive fixes, found by verifying every change visually:
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm test           # Vitest — 62 tests: stores, shader contracts, physics helpers
+npm test           # Vitest — 66 tests: stores, shader contracts, physics helpers
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit (strict)
 npm run build      # production build (typecheck + Vite)

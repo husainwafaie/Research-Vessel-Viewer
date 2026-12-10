@@ -21,10 +21,11 @@ import { waveHeight } from './oceanWaves';
  *   - the WaterlineLens post effect tints, blurs, and fogs that region
  */
 
-/** Dome radius: larger = the meniscus swings less as waves pass. At 7 a
- *  passing crest moves the line about a sixth of the frame — visibly
- *  washing over the lens without hiding the hull for seconds at a time. */
-export const LENS_RADIUS = 7;
+/** Dome radius: larger = the meniscus swings less as waves pass. The
+ *  camera rides most of each wave (WaterlineBob), so only the rest washes
+ *  over the dome; at 4 a crest moves the line about an eighth of the
+ *  frame — visibly lapping without hiding the hull for seconds at a time. */
+export const LENS_RADIUS = 4;
 
 export interface LensState {
   /** False when no part of the dome can be under water (or the scene is in

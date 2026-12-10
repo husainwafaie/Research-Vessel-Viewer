@@ -35,6 +35,15 @@ export const WAVES: WaveSpec[] = [
 
 export const GRAVITY = 9.8;
 
+/**
+ * Shading gain on the swell's horizontal normal. True slopes of this gentle
+ * sea are 2–3°, too small to read in reflections (from above) or in the
+ * Snell's window rim (from below); both surfaces exaggerate them equally so
+ * the swell looks the same from either side. Geometry and the vessel's
+ * motion use the true, unscaled waves.
+ */
+export const SWELL_NORMAL_GAIN = 3.0;
+
 /** Peak displacement above (or below) mean sea level. */
 export const MAX_WAVE_HEIGHT = WAVES.reduce((sum, w) => sum + w.amplitude, 0);
 
