@@ -1,9 +1,11 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { SUN_DIRECTION } from '@scene/Environment/sunConfig';
 import { FOG_GRADIENT_STOPS } from '@scene/Environment/directionalFog';
+import { SWELL_NORMAL_GAIN, WAVES_GLSL } from '@scene/Environment/oceanWaves';
+import { createOceanGeometry } from '@scene/Environment/oceanGeometry';
 
 /**
  * WaterSurface — the underside of the ocean surface, seen from below.
@@ -23,17 +25,25 @@ import { FOG_GRADIENT_STOPS } from '@scene/Environment/directionalFog';
  *   3. the window dims with camera depth (light absorbed on the way down)
  *      and the whole surface takes scene fog like every other object
  *
- * Opaque, rendered BackSide at y = −0.2 (just under the Ocean plane, whose
- * front face is culled from below). Only mounted while submerged.
+ * Opaque, rendered BackSide 0.2 under the Ocean surface (whose front face
+ * is culled from below), on the same radial grid. Only mounted while
+ * submerged.
  */
 
 const SURFACE_VERT = /* glsl */ `
+  uniform float uWaveTime;
   varying vec3 vWorldPos;
+  varying vec3 vWaveNormal;
 
   #include <fog_pars_vertex>
+  ${WAVES_GLSL}
 
   void main() {
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    // The same Gerstner swell the ocean displaces — seen from below
+    vec3 waveNormal;
+    worldPos.xyz += gerstnerDisplace(worldPos.xz, uWaveTime, waveNormal);
+    vWaveNormal = waveNormal;
     vWorldPos = worldPos.xyz;
     vec4 mvPosition = viewMatrix * worldPos;
     gl_Position = projectionMatrix * mvPosition;
@@ -48,26 +58,29 @@ const SURFACE_FRAG = /* glsl */ `
   uniform vec3  uSkyColor;    // HDR sky radiance seen through the window
 
   varying vec3 vWorldPos;
+  varying vec3 vWaveNormal;
 
   #include <fog_pars_fragment>
 
   const float N_WATER = 1.333;
 
-  // Surface height h = Σ aᵢ·sin(kᵢ·p + ωᵢt); the normal comes from its exact
-  // gradient ∇h = Σ aᵢ·kᵢ·cos(kᵢ·p + ωᵢt)
-  vec3 rippleNormal(vec2 p, float t) {
+  // Small ripples riding on the swell: h = Σ aᵢ·sin(kᵢ·p + ωᵢt), tilting
+  // the swell normal by its exact gradient ∇h = Σ aᵢ·kᵢ·cos(kᵢ·p + ωᵢt)
+  vec3 rippleNormal(vec3 swellNormal, vec2 p, float t) {
     vec2 k1 = vec2( 0.31,  0.12); float a1 = 0.16;
     vec2 k2 = vec2(-0.17,  0.29); float a2 = 0.14;
     vec2 k3 = vec2( 0.62, -0.41); float a3 = 0.06;
     vec2 grad = a1 * k1 * cos(dot(k1, p) + t * 0.9)
               + a2 * k2 * cos(dot(k2, p) + t * 0.7)
               + a3 * k3 * cos(dot(k3, p) + t * 1.6);
-    return normalize(vec3(-grad.x, 1.0, -grad.y));
+    return normalize(swellNormal + vec3(-grad.x, 0.0, -grad.y));
   }
 
   void main() {
     vec3 view = normalize(vWorldPos - cameraPosition); // up toward surface
-    vec3 n = rippleNormal(vWorldPos.xz, uTime);
+    vec3 swell = normalize(vWaveNormal);
+    swell = normalize(vec3(swell.x * ${SWELL_NORMAL_GAIN.toFixed(2)}, swell.y, swell.z * ${SWELL_NORMAL_GAIN.toFixed(2)}));
+    vec3 n = rippleNormal(swell, vWorldPos.xz, uTime);
 
     // Transmitted ray into air; refract() returns vec3(0) under TIR.
     // The normal must oppose the incident ray, hence −n.
@@ -119,6 +132,7 @@ export function WaterSurface() {
           THREE.UniformsLib.fog,
           {
             uTime: { value: 0 },
+            uWaveTime: { value: 0 },
             uSunDir: { value: SUN_DIRECTION.clone() },
             uSkyColor: { value: new THREE.Color(0.55, 0.85, 1.0).multiplyScalar(1.6) },
           },
@@ -127,8 +141,14 @@ export function WaterSurface() {
     [],
   );
 
+  // Shared with the Ocean: same grid, so the two surfaces coincide
+  const geometry = useMemo(() => createOceanGeometry(), []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
   useFrame(({ clock }) => {
-    material.uniforms.uTime.value = clock.getElapsedTime();
+    const t = clock.getElapsedTime();
+    material.uniforms.uTime.value = t;
+    material.uniforms.uWaveTime.value = t; // same clock as Ocean and VesselMotion
   });
 
   if (!isUnderwater) return null;
@@ -139,9 +159,7 @@ export function WaterSurface() {
       position={[0, -0.2, 0]}
       rotation={[-Math.PI / 2, 0, 0]}
       material={material}
-    >
-      {/* Large enough to always cover the viewport from below */}
-      <planeGeometry args={[2000, 2000, 1, 1]} />
-    </mesh>
+      geometry={geometry}
+    />
   );
 }

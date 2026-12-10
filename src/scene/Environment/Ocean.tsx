@@ -4,7 +4,7 @@ import { useTexture } from '@react-three/drei';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import * as THREE from 'three';
 import { SUN_DIRECTION } from './sunConfig';
-import { WAVES_GLSL } from './oceanWaves';
+import { SWELL_NORMAL_GAIN, WAVES_GLSL } from './oceanWaves';
 import { createOceanGeometry } from './oceanGeometry';
 import { useSceneStore } from '@store/scene.store';
 import {
@@ -97,8 +97,6 @@ const FOAM_PATCHES: [string, string][] = [
  * hands its wave normal to the fragment shader, where it tilts the normal-
  * mapped ripples so the swells catch light and reflections.
  */
-const WAVE_NORMAL_WEIGHT = 3.0;
-
 const WAVE_VERTEX_PATCHES: [string, string][] = [
   [
     '#include <logdepthbuf_pars_vertex>',
@@ -133,7 +131,7 @@ const WAVE_FRAGMENT_PATCHES: [string, string][] = [
   [
     'vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );',
     `vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 )
-      + vec3( vWaveNormal.x, 0.0, vWaveNormal.z ) * ${WAVE_NORMAL_WEIGHT.toFixed(1)} );`,
+      + vec3( vWaveNormal.x, 0.0, vWaveNormal.z ) * ${SWELL_NORMAL_GAIN.toFixed(2)} );`,
   ],
 ];
 
