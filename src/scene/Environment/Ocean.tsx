@@ -7,6 +7,8 @@ import { SUN_DIRECTION } from './sunConfig';
 import { SWELL_NORMAL_GAIN, WAVES_GLSL } from './oceanWaves';
 import { createOceanGeometry } from './oceanGeometry';
 import { useSceneStore } from '@store/scene.store';
+import { HULL_WATERPLANE_GLSL } from '@scene/Vessel/hullWaterplane';
+import { vesselMotionAt } from '@scene/Vessel/seaKeeping';
 import {
   computeLens,
   createLensState,
@@ -36,9 +38,8 @@ const PHYSICAL_PATCHES: [string, string][] = [
  * Waterline foam: a broken band of churned water where the hull meets the
  * sea, so the ship sits IN the ocean rather than on a sharp-edged mirror.
  *
- * The hull's waterplane is approximated by a superellipse
- * (|x|/a)^p + (|z|/b)^p = 1 — boxy amidships, tapering toward bow and stern,
- * a closer fit to a ship than an ellipse. Distance outside it is estimated
+ * The hull's waterplane outline comes from hullWaterplane.ts (shared with
+ * the bow spray). Distance outside it is estimated
  * by scaling the normalised radius by whichever axis dominates at that
  * point, so the band keeps an even width all the way round. Two drifting
  * octaves of value noise break the band into patches.
@@ -60,15 +61,18 @@ const FOAM_FUNCTIONS = /* glsl */ `
     );
   }
   // Approximate distance (world units) outside the hull waterplane
+  ${HULL_WATERPLANE_GLSL}
   float hullWaterlineDistance(vec2 p) {
-    const float A = 7.8;   // half-beam at the waterline
-    const float B = 31.0;  // half-length at the waterline
-    const float P = 2.6;   // superellipse exponent
-    float ux = pow(abs(p.x) / A, P);
-    float uz = pow(abs(p.y) / B, P);
-    float radius = pow(ux + uz, 1.0 / P);
+    float ux = pow(abs(p.x) / HULL_A, HULL_P);
+    float uz = pow(abs(p.y) / HULL_B, HULL_P);
+    float radius = pow(ux + uz, 1.0 / HULL_P);
     float zWeight = uz / max(ux + uz, 1e-5);
-    return (radius - 1.0) * mix(A, B, zWeight);
+    return (radius - 1.0) * mix(HULL_A, HULL_B, zWeight);
+  }
+  // (heave, pitch, roll) — matches hullWaterlineY() in hullWaterplane.ts
+  uniform vec3 uHullPose;
+  float hullWaterlineY(vec2 p) {
+    return uHullPose.x - p.y * sin(uHullPose.y) + p.x * sin(uHullPose.z);
   }
 `;
 
@@ -81,8 +85,12 @@ const FOAM_PATCHES: [string, string][] = [
     'vec3 outgoingLight = albedo;',
     /* glsl */ `
     float hullDist = hullWaterlineDistance(worldPosition.xz);
-    // Densest right at the hull, gone ~3.5 units out
-    float foamBand = 1.0 - smoothstep(0.0, 3.5, hullDist);
+    // Surge: the ship holds station, so swell piles up against whichever
+    // side it runs into. Where the sea stands above the hull's waterline the
+    // band widens (~3.5 → ~8 units) and thickens; on the lee side it thins
+    float surge = clamp((worldPosition.y - hullWaterlineY(worldPosition.xz)) / 0.6, -1.0, 1.0);
+    float foamBand = (1.0 - smoothstep(0.0, 3.5 + 4.5 * max(surge, 0.0), hullDist))
+                   * (0.75 + 0.45 * surge);
     vec2 fp = worldPosition.xz;
     float foamTex = foamNoise(fp * 0.9 + vec2(time * 0.6, time * 0.4)) * 0.6
                   + foamNoise(fp * 2.4 - vec2(time * 0.5, -time * 0.8)) * 0.4;
@@ -159,6 +167,7 @@ function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUnif
   ]);
   applyPatches(material, 'vertexShader', WAVE_VERTEX_PATCHES);
   material.uniforms.uWaveTime = { value: 0 };
+  material.uniforms.uHullPose = { value: new THREE.Vector3() };
   Object.assign(material.uniforms, lensUniforms);
 }
 
@@ -213,6 +222,8 @@ export function Ocean() {
     // same waves in JS on this clock, so hull and water must agree exactly
     const t = clock.getElapsedTime();
     mat.uniforms['uWaveTime'].value = t;
+    const pose = vesselMotionAt(t);
+    (mat.uniforms['uHullPose'].value as THREE.Vector3).set(pose.heave, pose.pitch, pose.roll);
     computeLens(camera.position, t, useSceneStore.getState().isSubmerged, lens);
     writeLensUniforms(lensUniforms, lens, t);
   });
