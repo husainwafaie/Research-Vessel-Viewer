@@ -57,6 +57,7 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
   const resetCamera    = useSceneStore((s) => s.resetCamera);
   const closePanel     = useUIStore((s) => s.closePanel);
   const isUnderwater   = useSceneStore((s) => s.isSubmerged);
+  const quality        = useUIStore((s) => s.quality);
 
   function handlePointerMissed() {
     clearSelection();
@@ -67,7 +68,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      // Pixel count dominates on phones (DPR 3): every full-screen pass and
+      // the ocean's per-pixel shading scale with it, so low quality caps at
+      // 1.5× (~44% fewer pixels than 2×)
+      dpr={quality === 'low' ? [1, 1.5] : [1, 2]}
       camera={{
         position: defaultCam.position,
         fov: defaultCam.fov ?? 50,
