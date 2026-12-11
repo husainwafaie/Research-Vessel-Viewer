@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
+import { useUIStore } from '@store/ui.store';
 import { waveHeight } from '@scene/Environment/oceanWaves';
 import { getRoundSprite } from '@scene/Underwater/roundSprite';
 import { vesselMotionAt } from './seaKeeping';
@@ -21,6 +22,8 @@ import { hullOutline, riseSpeedBetween, RISE_DT } from './hullWaterplane';
  *
  * World space, outside VesselMotion. A fixed ring-buffer pool: no
  * allocation per frame, oldest droplet recycled first. Hidden underwater.
+ * Low render quality halves emitters and pool: every emitter samples the
+ * wave field several times a frame, and every live droplet once more.
  */
 
 const POOL = 700;
@@ -58,26 +61,33 @@ const FRAG = /* glsl */ `
 `;
 
 export function HullSpray() {
+  const quality = useUIStore((s) => s.quality);
+  const scale = quality === 'low' ? 0.5 : 1;
+  // key forces a clean remount when quality changes the buffer sizes
+  return <SprayField key={quality} pool={POOL * scale} emitterCount={EMITTERS * scale} />;
+}
+
+function SprayField({ pool, emitterCount }: { pool: number; emitterCount: number }) {
   const pointsRef = useRef<THREE.Points>(null);
-  const emitters = useMemo(() => hullOutline(EMITTERS), []);
+  const emitters = useMemo(() => hullOutline(emitterCount), [emitterCount]);
 
   const sim = useMemo(
     () => ({
-      vel: new Float32Array(POOL * 3),
-      age: new Float32Array(POOL),
-      life: new Float32Array(POOL).fill(1),
-      credit: new Float32Array(EMITTERS),
+      vel: new Float32Array(pool * 3),
+      age: new Float32Array(pool),
+      life: new Float32Array(pool).fill(1),
+      credit: new Float32Array(emitterCount),
       next: 0,
     }),
-    [],
+    [pool, emitterCount],
   );
 
   const geometry = useMemo(() => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(POOL * 3), 3));
-    g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(POOL), 1));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pool * 3), 3));
+    g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(pool), 1));
     return g;
-  }, []);
+  }, [pool]);
 
   const material = useMemo(
     () =>
@@ -136,7 +146,7 @@ export function HullSpray() {
       while (credit[i] >= 1) {
         credit[i] -= 1;
         const k = sim.next;
-        sim.next = (sim.next + 1) % POOL;
+        sim.next = (sim.next + 1) % pool;
         const jitter = (Math.random() - 0.5) * 1.2; // spread along the hull
         const x = e.x + e.nx * 0.4 - e.nz * jitter;
         const z = e.z + e.nz * 0.4 + e.nx * jitter;
@@ -153,7 +163,7 @@ export function HullSpray() {
     });
 
     // Integrate and fade; a droplet dies when it falls back into the sea
-    for (let k = 0; k < POOL; k++) {
+    for (let k = 0; k < pool; k++) {
       if (age[k] >= life[k]) {
         a[k] = 0;
         continue;
