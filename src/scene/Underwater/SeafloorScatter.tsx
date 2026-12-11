@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { mulberry32 } from '@lib/random';
 import { FLOOR_Y, terrainHeight } from './seafloorHeight';
+import { SEAFLOOR_LIGHT_GLSL, seafloorLightUniforms } from './seafloorLight';
 
 const COUNT = 140;
 // Scatter ring around the vessel (world units from origin)
@@ -19,24 +20,57 @@ const RADIUS_MAX = 260;
  * — each rock sits slightly sunk into its dune, never floating.
  *
  * Matrices are written once on mount (useLayoutEffect); there is no
- * per-frame work at all.
+ * per-frame work at all. The material adds the seafloor's refracted
+ * sunlight and swell-focused caustics (seafloorLight.ts, updated by
+ * Seafloor) on top of the standard lights, so rocks catch the same moving
+ * light as the sand around them.
  */
+
+function addSeafloorLight(material: THREE.MeshStandardMaterial): void {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, seafloorLightUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFloorWorld;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec4 floorWorld = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          floorWorld = instanceMatrix * floorWorld;
+        #endif
+        vFloorWorld = (modelMatrix * floorWorld).xyz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vFloorWorld;\n${SEAFLOOR_LIGHT_GLSL}`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        // View-space normal back to world (row-vector multiply = transpose)
+        vec3 floorNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        // Same albedo × irradiance form as the sand, so both match
+        reflectedLight.directDiffuse += diffuseColor.rgb * seafloorSunlight(floorNormal, vFloorWorld);`,
+      );
+  };
+}
 
 export function SeafloorScatter() {
   const isUnderwater = useSceneStore((s) => s.isSubmerged);
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
   const geometry = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
-  const material = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#2a332c', // dark grey-green, matches the sand palette
-        roughness: 0.95,
-        metalness: 0.0,
-        flatShading: true, // faceted silhouettes read as rock
-      }),
-    [],
-  );
+  const material = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      color: '#6a6a5c', // weathered grey, darker than the sand around it
+      roughness: 0.95,
+      metalness: 0.0,
+      flatShading: true, // faceted silhouettes read as rock
+    });
+    addSeafloorLight(m);
+    return m;
+  }, []);
 
   // R3F only calls InstancedMesh.dispose() on unmount — free the
   // args-passed geometry/material explicitly to avoid a per-dive GPU leak
@@ -57,8 +91,7 @@ export function SeafloorScatter() {
 
     for (let i = 0; i < COUNT; i++) {
       const angle = rand() * Math.PI * 2;
-      const radius =
-        RADIUS_MIN + Math.sqrt(rand()) * (RADIUS_MAX - RADIUS_MIN);
+      const radius = RADIUS_MIN + Math.sqrt(rand()) * (RADIUS_MAX - RADIUS_MIN);
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
 
