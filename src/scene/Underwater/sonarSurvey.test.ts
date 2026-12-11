@@ -13,6 +13,7 @@ import {
   SWATH_HALF_ANGLE,
   SWEEP,
   sonarFrameAt,
+  surveyStatusAt,
   swathHalfWidth,
 } from './sonarSurvey';
 import { FLOOR_Y } from './seafloorHeight';
@@ -90,5 +91,15 @@ describe('swath geometry', () => {
   it('runs the line past both ends of the hull', () => {
     expect(LINE_START_Z).toBeLessThan(-60);
     expect(LINE_END_Z).toBeGreaterThan(60);
+  });
+});
+
+describe('surveyStatusAt', () => {
+  it('names each phase and tracks whole-survey progress', () => {
+    expect(surveyStatusAt(0)).toEqual({ phase: 'Lowering to survey depth', progress: 0 });
+    expect(surveyStatusAt(LEAD_IN + SWEEP / 2).phase).toBe('Running line · 50%');
+    expect(surveyStatusAt(LEAD_IN + SWEEP + 1).phase).toBe('Swath complete');
+    expect(surveyStatusAt(SURVEY_DURATION * 2).progress).toBe(1);
+    expect(surveyStatusAt(SURVEY_DURATION / 2).progress).toBeCloseTo(0.5);
   });
 });

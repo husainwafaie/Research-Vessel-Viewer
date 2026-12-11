@@ -77,6 +77,23 @@ export function sonarFrameAt(elapsed: number): SonarFrame {
   return { active: true, front, pinging, coverage, pulse, echo };
 }
 
+export interface SurveyStatus {
+  phase: string;
+  /** Whole-survey progress, 0…1. */
+  progress: number;
+}
+
+/** Human-readable phase of the survey, for the operation readout. */
+export function surveyStatusAt(elapsed: number): SurveyStatus {
+  const progress = Math.min(Math.max(elapsed / SURVEY_DURATION, 0), 1);
+  if (elapsed < LEAD_IN) return { phase: 'Lowering to survey depth', progress };
+  if (elapsed < LEAD_IN + SWEEP) {
+    const line = Math.round(((elapsed - LEAD_IN) / SWEEP) * 100);
+    return { phase: `Running line · ${line}%`, progress };
+  }
+  return { phase: 'Swath complete', progress };
+}
+
 /** Half-width of the swath across the track at a world height y. */
 export function swathHalfWidth(y: number): number {
   return Math.max(0, SONAR_ORIGIN.y - y) * Math.tan(SWATH_HALF_ANGLE);
