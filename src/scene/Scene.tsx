@@ -30,6 +30,7 @@ import { LightShafts } from './Underwater/LightShafts';
 import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
+import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { SiltClouds } from './Underwater/SiltClouds';
@@ -167,6 +168,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <SeafloorScatter />
       {/* Sea whips and sea pens swaying in the bottom current */}
       <CoralGarden />
+      {/* A shallow hydrothermal vent: mound, bacterial mat, plume, gas */}
+      <VentField />
       {/* Now and then a humpback crosses the view, and sings */}
       <WhalePasses />
       {/* Blooms of jet-swimming jellies in mid-water */}

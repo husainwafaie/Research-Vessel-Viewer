@@ -20,7 +20,7 @@ import { FLOOR_Y, terrainHeight } from './seafloorHeight';
 export const VENT_X = 12;
 export const VENT_Z = -18;
 /** Mound height above the bed, world units. */
-export const MOUND_HEIGHT = 1.4;
+export const MOUND_HEIGHT = 2.2;
 export const VENT_TOP_Y = FLOOR_Y + terrainHeight(VENT_X, VENT_Z) + MOUND_HEIGHT;
 
 /** Plume exit speed (units/s) and the height scale over which it slows. */
@@ -108,3 +108,4 @@ export function bubbleAt(o: number, age: number, phase: number): [number, number
 export function bubbleFade(age: number): number {
   return Math.min(age / 0.3, 1) * Math.max(0, 1 - age / BUBBLE_LIFE);
 }
+
