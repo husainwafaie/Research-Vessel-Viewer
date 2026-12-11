@@ -95,7 +95,8 @@ A few of the most instructive fixes, found by verifying every change visually:
 
 - **60 fps** on a desktop integrated GPU; the later optics and lighting work showed no measurable frame-rate cost in before/after comparisons
 - Instancing keeps fish, rocks, and god rays at 5 draw calls total; schools beyond fog visibility skip their matrix updates entirely
-- An **HQ/LQ toggle** (persisted) halves particle counts and seafloor tessellation for weaker hardware
+- An **HQ/LQ toggle** (persisted; touch devices start on LQ) trades detail for frame rate on weaker hardware: pixel ratio capped at 1.5× (~44% fewer pixels than 2× on a phone), ocean grid at 40% of the vertices (still ≥ 4 samples per shortest wave), halved particles and spray, coarser seafloor, and whitecaps drawn to 500 m instead of 1.5 km. Quality changes apply live — the ocean swaps only its geometry and a uniform, so its shader and reflection are never rebuilt
+- Effects that are usually idle cost nothing: the waterline lens's full-screen pass is disabled unless the camera is at the surface, and whitecap shading is skipped past its fade distance
 - Vendor code splits into cache-stable chunks (`three`, React, R3F, postprocessing) so app deploys don't invalidate the heavy dependencies
 
 ## Development
@@ -103,7 +104,7 @@ A few of the most instructive fixes, found by verifying every change visually:
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm test           # Vitest — 71 tests: stores, shader contracts, physics helpers
+npm test           # Vitest — 74 tests: stores, shader contracts, physics helpers
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit (strict)
 npm run build      # production build (typecheck + Vite)

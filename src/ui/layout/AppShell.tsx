@@ -131,8 +131,9 @@ export function AppShell() {
             </button>
           )}
 
-          {/* Render quality toggle — low halves particle counts and seafloor
-              tessellation for weaker GPUs; persisted to localStorage */}
+          {/* Render quality toggle — low trades resolution, grid density, and
+              particle counts for frame rate on weaker GPUs (see
+              ui.store quality); persisted to localStorage */}
           <button
             onClick={toggleQuality}
             className="glass rounded-lg px-2.5 py-1.5 text-xs text-ocean-400 hover:text-white transition-colors text-data"

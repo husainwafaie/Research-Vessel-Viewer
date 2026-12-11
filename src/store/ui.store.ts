@@ -42,7 +42,11 @@ interface UIState {
   loadingProgress: number;
   /** Underwater ambience mute (audio only plays underwater). */
   audioMuted: boolean;
-  /** Render quality — 'low' halves particle counts and seafloor tessellation. */
+  /**
+   * Render quality — 'low' caps the pixel ratio at 1.5, coarsens the ocean
+   * and seafloor grids, halves particle and spray counts, and draws
+   * whitecaps out to 500 m instead of 1.5 km.
+   */
   quality: RenderQuality;
 }
 
