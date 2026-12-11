@@ -4,9 +4,22 @@ import { useTexture } from '@react-three/drei';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import * as THREE from 'three';
 import { SUN_DIRECTION } from './sunConfig';
-import { SWELL_NORMAL_GAIN, WAVES_GLSL } from './oceanWaves';
-import { createOceanGeometry } from './oceanGeometry';
+import {
+  createWaveUniforms,
+  SWELL_NORMAL_GAIN,
+  WAVES_GLSL,
+  writeWaveUniforms,
+  WHITECAP_FULL,
+  WHITECAP_ONSET,
+} from './oceanWaves';
+import {
+  createOceanGeometry,
+  DEFAULT_OCEAN_GRID,
+  LOW_OCEAN_GRID,
+  type OceanGridOptions,
+} from './oceanGeometry';
 import { useSceneStore } from '@store/scene.store';
+import { useUIStore, type RenderQuality } from '@store/ui.store';
 import { HULL_WATERPLANE_GLSL } from '@scene/Vessel/hullWaterplane';
 import { vesselMotionAt } from '@scene/Vessel/seaKeeping';
 import {
@@ -111,6 +124,7 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
     `#include <logdepthbuf_pars_vertex>
     uniform float uWaveTime;
     varying vec3 vWaveNormal;
+    varying vec2 vRestXZ;
     ${WAVES_GLSL}`,
   ],
   [
@@ -120,6 +134,7 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
     vec3 waveNormal;
     vec3 waveOffset = gerstnerDisplace( restWorld.xz, uWaveTime, waveNormal );
     vWaveNormal = waveNormal;
+    vRestXZ = restWorld.xz;
     mirrorCoord = vec4( restWorld.xyz + waveOffset, 1.0 );`,
   ],
   // Project the displaced world position (Water used the rest position)
@@ -127,7 +142,15 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
 ];
 
 const WAVE_FRAGMENT_PATCHES: [string, string][] = [
-  ['varying vec4 worldPosition;', `varying vec4 worldPosition;\n  varying vec3 vWaveNormal;\n${LENS_GLSL}`],
+  [
+    'varying vec4 worldPosition;',
+    `varying vec4 worldPosition;
+  varying vec3 vWaveNormal;
+  varying vec2 vRestXZ;
+  uniform float uWaveTime;
+  ${WAVES_GLSL}
+  ${LENS_GLSL}`,
+  ],
   // Waterline lens: where the dome port is under water, the camera is
   // looking at the hull through water, not at the surface from above — cut
   // the surface away so the WaterlineLens effect sees what lies beneath
@@ -140,6 +163,44 @@ const WAVE_FRAGMENT_PATCHES: [string, string][] = [
     'vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );',
     `vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 )
       + vec3( vWaveNormal.x, 0.0, vWaveNormal.z ) * ${SWELL_NORMAL_GAIN.toFixed(2)} );`,
+  ],
+];
+
+/**
+ * Whitecaps out on the open sea: foam where the Gerstner crests pinch
+ * hardest (Jacobian of the horizontal displacement below WHITECAP_ONSET,
+ * see oceanWaves.ts), broken up by drifting noise. Evaluated per fragment
+ * at the REST position the vertex shader passes down, so caps sit exactly
+ * on the crests even where the far-field grid is coarse. They fade out by
+ * ~1.5 km, where 12 m waves are sub-pixel and would only shimmer — sooner
+ * at low render quality — and fragments past the fade skip the work: most
+ * of the screen is distant sea.
+ */
+const WHITECAP_RANGE = { high: new THREE.Vector2(300, 1500), low: new THREE.Vector2(150, 500) };
+
+const WHITECAP_PATCHES: [string, string][] = [
+  [
+    'uniform float uWaveTime;',
+    `uniform float uWaveTime;
+  uniform vec2 uWhitecapRange; // fade start, end (m from camera)`,
+  ],
+  [
+    'vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);',
+    /* glsl */ `vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);
+    // length(), not distance(): Water's main() declares a local \`distance\`
+    float capDist = length(worldPosition.xyz - cameraPosition);
+    if (capDist < uWhitecapRange.y) {
+      float jac = gerstnerJacobian(vRestXZ, uWaveTime);
+      float cap = smoothstep(${WHITECAP_ONSET.toFixed(3)}, ${WHITECAP_FULL.toFixed(3)}, jac);
+      // Three octaves down to ~15 cm: real caps are lacy, not solid
+      vec2 cp = vRestXZ + vec2(uWaveTime * 0.3, -uWaveTime * 0.2);
+      float capTex = foamNoise(cp * 0.8) * 0.5
+                   + foamNoise(cp * 2.6 + 17.0) * 0.3
+                   + foamNoise(cp * 7.0 - 31.0) * 0.2;
+      cap *= smoothstep(0.42, 0.78, capTex);
+      float capFade = 1.0 - smoothstep(uWhitecapRange.x, uWhitecapRange.y, capDist);
+      outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), cap * 0.7 * capFade);
+    }`,
   ],
 ];
 
@@ -159,16 +220,30 @@ function applyPatches(
   }
 }
 
-function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUniforms): void {
+function patchWaterShader(
+  material: THREE.ShaderMaterial,
+  lensUniforms: LensUniforms,
+  waveUniforms: ReturnType<typeof createWaveUniforms>,
+): void {
   applyPatches(material, 'fragmentShader', [
     ...PHYSICAL_PATCHES,
     ...FOAM_PATCHES,
     ...WAVE_FRAGMENT_PATCHES,
+    ...WHITECAP_PATCHES,
   ]);
   applyPatches(material, 'vertexShader', WAVE_VERTEX_PATCHES);
   material.uniforms.uWaveTime = { value: 0 };
+  material.uniforms.uWhitecapRange = {
+    value: WHITECAP_RANGE[useUIStore.getState().quality].clone(),
+  };
   material.uniforms.uHullPose = { value: new THREE.Vector3() };
-  Object.assign(material.uniforms, lensUniforms);
+  Object.assign(material.uniforms, lensUniforms, waveUniforms);
+}
+
+// Radial grid: dense near the vessel so Gerstner waves have vertices to
+// move, coarse toward the horizon
+function gridFor(quality: RenderQuality): OceanGridOptions {
+  return quality === 'low' ? LOW_OCEAN_GRID : DEFAULT_OCEAN_GRID;
 }
 
 export function Ocean() {
@@ -176,6 +251,7 @@ export function Ocean() {
   const waterRef = useRef<Water | null>(null);
   const { scene } = useThree();
   const lensUniforms = useRef(createLensUniforms()).current;
+  const waveUniforms = useRef(createWaveUniforms()).current;
   const lens = useRef(createLensState()).current;
   const waveTime = useRef(0);
 
@@ -183,9 +259,7 @@ export function Ocean() {
     waterNormals.wrapS = THREE.RepeatWrapping;
     waterNormals.wrapT = THREE.RepeatWrapping;
 
-    // Radial grid: dense near the vessel so Gerstner waves have vertices
-    // to move, coarse toward the horizon
-    const waterGeometry = createOceanGeometry();
+    const waterGeometry = createOceanGeometry(gridFor(useUIStore.getState().quality));
 
     const water = new Water(waterGeometry, {
       textureWidth: 512,
@@ -200,7 +274,7 @@ export function Ocean() {
       fog: true,
     });
     // Before first render, so the patched source is what compiles
-    patchWaterShader(water.material as THREE.ShaderMaterial, lensUniforms);
+    patchWaterShader(water.material as THREE.ShaderMaterial, lensUniforms, waveUniforms);
 
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0;
@@ -222,9 +296,28 @@ export function Ocean() {
 
     return () => {
       scene.remove(water);
-      waterGeometry.dispose();
+      water.geometry.dispose();
     };
-  }, [scene, waterNormals, lensUniforms, lens]);
+  }, [scene, waterNormals, lensUniforms, lens, waveUniforms]);
+
+  // Only the grid and whitecap range follow later quality changes: rebuilding Water would
+  // recompile its shader and reallocate its reflection target
+  useEffect(
+    () =>
+      useUIStore.subscribe(
+        (s) => s.quality,
+        (quality) => {
+          const water = waterRef.current;
+          if (!water) return;
+          const previous = water.geometry;
+          water.geometry = createOceanGeometry(gridFor(quality));
+          previous.dispose();
+          const mat = water.material as THREE.ShaderMaterial;
+          (mat.uniforms.uWhitecapRange.value as THREE.Vector2).copy(WHITECAP_RANGE[quality]);
+        },
+      ),
+    [],
+  );
 
   useFrame(({ clock }, delta) => {
     if (!waterRef.current) return;
@@ -234,6 +327,7 @@ export function Ocean() {
     // same waves in JS on this clock, so hull and water must agree exactly
     const t = clock.getElapsedTime();
     mat.uniforms['uWaveTime'].value = t;
+    writeWaveUniforms(waveUniforms);
     const pose = vesselMotionAt(t);
     (mat.uniforms['uHullPose'].value as THREE.Vector3).set(pose.heave, pose.pitch, pose.roll);
     waveTime.current = t;

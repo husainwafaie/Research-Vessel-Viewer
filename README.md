@@ -6,9 +6,13 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 
 **Live demo: [research-vessel-viewer.vercel.app](https://research-vessel-viewer.vercel.app/)**
 
-| On the surface | Beneath the hull |
+![From the surface, down through the waterline, to the hull seen from below](docs/demo.webp)
+
+| On the surface | At the waterline |
 |---|---|
-| ![The research vessel on a deep blue ocean, with foam at the waterline](public/og-image.jpg) | ![A school of fish passing the hull's silhouette under refracted god rays](docs/underwater.jpg) |
+| ![The research vessel riding a rolling swell, with whitecaps and spray at the bow](public/og-image.jpg) | ![A half-above, half-below view: the hull's red fading under water beneath a wavy meniscus](docs/waterline.jpg) |
+| **Beneath the hull** | **Looking up** |
+| ![A school of fish passing the hull's silhouette against Snell's window, under refracted god rays](docs/underwater.jpg) | ![The keel silhouetted against Snell's window, its edge bulging with the swell overhead](docs/snells-window.jpg) |
 
 *Real-time frames captured from the app — no pre-rendered or painted assets.*
 
@@ -17,7 +21,7 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 - **Guided tours** — a narrated surface tour of the vessel's scientific systems, and a "Beneath the Hull" dive tour that opens with a half-above, half-below split view at the waterline, then descends the full water column with depth-aware narration
 - **Physically-grounded water optics** — Snell's window seen from below, god rays bent by real refraction, Fresnel-correct ocean reflectance, and fog that is bright looking up and dark looking down
 - **A living ocean** — ~200 instanced fish across three species: GPU tail undulation, countershading, and silver flank glints as they roll; schools part around the camera
-- **A ship that rides the sea** — Gerstner swell displaced on the GPU, with the hull heaving, pitching, and rolling on the very waves you see; foam that piles up and spray that flies where the swell slams into the hull; sky reflections on steel and glass from a captured environment map
+- **A ship that rides the sea** — Gerstner swell displaced on the GPU, with the hull heaving, pitching, and rolling on the very waves you see; foam that piles up and spray that flies where the swell slams into the hull; a **sea-state slider** from glassy calm to very rough that builds or lays down the whole sea — swell, whitecaps, spray, and the ship's motion — in seconds; sky reflections on steel and glass from a captured environment map
 - **Fully procedural** — every effect (geometry, textures, audio) is generated in code; the only binary assets are the vessel model and one water normal map
 - **Procedural soundscape** — pressure rumble, surge swells, and synthesized whale calls built from WebAudio primitives, scaling with depth
 
@@ -63,7 +67,7 @@ Each effect is a self-contained component that mounts only while submerged:
 | Effect | Technique |
 |---|---|
 | Fish schools | 3 draw calls (one `InstancedMesh` per species). School centres follow analytic elliptical orbits; each fish adds a persistent offset + two-sine wander. Position is a **pure function of elapsed time** — O(n), no neighbour queries, no accumulated state. Shader injection (`onBeforeCompile`) adds tail undulation, countershading by body height, and a silver glint where a rolled flank mirrors the light overhead. |
-| God rays | 40 instanced beams, all **parallel to the refracted sun direction** (Snell's law bends a 50° sun to ~29° from vertical), absorbed exponentially with depth. No rays enter where the hull and its superstructure shade the surface. A depth-proportional shear sways them together; per-ray flicker mimics wave focusing. Distance fade multiplies by fog *visibility* — blending an additive ray toward fog colour would brighten it. |
+| God rays | 40 instanced beams, all **parallel to the refracted sun direction** (Snell's law bends a 50° sun to ~29° from vertical), absorbed exponentially with depth. No rays enter where the hull and its superstructure shade the surface. A depth-proportional shear sways them together; each ray's brightness is the **curvature of the swell at its entry point** (∇²h from the shared wave model): troughs are concave lenses that focus sunlight, crests spread it, so bands of rays pulse in step with the visible surface. Distance fade multiplies by fog *visibility* — blending an additive ray toward fog colour would brighten it. |
 | Hull caustics | A world-space interference pattern injected into the vessel's PBR materials (`onBeforeCompile` → `totalEmissiveRadiance`), masked by waterline height and surface orientation. |
 | Seafloor | A displaced plane whose height field is defined **once** in `seafloorHeight.ts` as matching GLSL + JS implementations: the GPU displaces vertices while the CPU seats 140 instanced rocks on the exact same surface. A unit test guards the parity. |
 | Plankton / marine snow / bubbles | CPU-mutated point clouds with camera-relative respawn; bioluminescent drifters pulse past the bloom threshold. |
@@ -75,7 +79,7 @@ Each effect is a self-contained component that mounts only while submerged:
 | Effect | Technique |
 |---|---|
 | Ocean | three's example `Water` shader, patched before compile to physical values: Fresnel F0 0.3 → 0.02 (water's real reflectance) and the Lambertian sun term removed — together they turned the sea into a milky mirror. Distant water fades into horizon haze. |
-| Gerstner waves | Four trochoidal waves (a long swell plus wind waves) with deep-water dispersion `ω = √(g·k)` and total steepness kept under the fold-over limit. Defined **once** in `oceanWaves.ts` as generated GLSL + a JS mirror. The vertex shader displaces a radial grid (dense near the ship, geometric rings out to the horizon, ~46k vertices) and feeds the wave normals into the shading so swells catch the light. |
+| Gerstner waves | Four trochoidal waves (a long swell plus wind waves) with deep-water dispersion `ω = √(g·k)` and total steepness kept under the fold-over limit. Defined **once** in `oceanWaves.ts` as generated GLSL + a JS mirror. The vertex shader displaces a radial grid (dense near the ship, geometric rings out to the horizon, ~46k vertices) and feeds the wave normals into the shading so swells catch the light. **Whitecaps** form where the crests pinch: the Jacobian of the horizontal displacement, evaluated per fragment at the rest position, falls below a threshold calibrated by test to a moderate sea's ~2% of the surface, then broken into lacy foam by noise. **Sea state** scales heights at runtime (module state on the JS side, two uniforms on the GPU), eased over seconds so the vessel never snaps; the horizontal chop follows only up to Σ q·k·a = 0.95, so a rough sea gets taller waves with crests pinched to the edge — whitecaps spread on their own — rather than a surface that folds through itself (tested at the roughest setting). |
 | Vessel motion | The hull samples the JS wave mirror at 32 points across its waterplane and least-squares fits a plane: offset → heave, slopes → pitch and roll. Averaging over a 60 m hull filters out short chop the way a real ship does, and sharing the shader's clock keeps hull and water in phase. Tests check bounds, smoothness, and that the tilt signs match three.js rotations. Hotspots ride along. |
 | Waterline split view | Modelled as a dome port: a pixel is under water where its ray leaves the dome below the local wave plane, so the meniscus rises, falls, and tilts as swells pass. One shared GLSL test drives two consumers — the ocean **discards** itself below the meniscus, and a post effect (its own convolution pass, reading scene depth) refracts, blurs, absorbs red, and fogs that region in the dive's palette. The camera rides most of each swell (CameraDrift's remove-before-controls, re-add-after trick keeps the bob out of orbit state); the rest washes over the dome. Both consumers compute the lens at draw time from the camera actually rendered, so a late camera offset can't open a seam along the meniscus. |
 | Waterline foam | A superellipse approximation of the hull's waterplane drives a noise-broken foam band, distance-normalised per axis so it keeps an even width around bow and stern. Where the sea stands above the heaving hull's waterline the band widens and thickens, so foam piles up on whichever side the swell hits. |
@@ -93,9 +97,11 @@ A few of the most instructive fixes, found by verifying every change visually:
 
 ### Performance
 
+- A **performance overlay** (header `FPS` button, or `?stats` in the URL — handy on a phone) shows fps, mean and worst frame time, CPU time per frame, whole-frame draw calls and triangles (reflection, shadow, and post passes included — three's per-render counter reset is suspended while it probes), and the render resolution. It mounts its probe only while open
 - **60 fps** on a desktop integrated GPU; the later optics and lighting work showed no measurable frame-rate cost in before/after comparisons
 - Instancing keeps fish, rocks, and god rays at 5 draw calls total; schools beyond fog visibility skip their matrix updates entirely
-- An **HQ/LQ toggle** (persisted) halves particle counts and seafloor tessellation for weaker hardware
+- An **HQ/LQ toggle** (persisted; touch devices start on LQ) trades detail for frame rate on weaker hardware: pixel ratio capped at 1.5× (~44% fewer pixels than 2× on a phone), ocean grid at 40% of the vertices (still ≥ 4 samples per shortest wave), halved particles and spray, coarser seafloor, and whitecaps drawn to 500 m instead of 1.5 km. Quality changes apply live — the ocean swaps only its geometry and a uniform, so its shader and reflection are never rebuilt
+- Effects that are usually idle cost nothing: the waterline lens's full-screen pass is disabled unless the camera is at the surface, and whitecap shading is skipped past its fade distance
 - Vendor code splits into cache-stable chunks (`three`, React, R3F, postprocessing) so app deploys don't invalidate the heavy dependencies
 
 ## Development
@@ -103,7 +109,7 @@ A few of the most instructive fixes, found by verifying every change visually:
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm test           # Vitest — 66 tests: stores, shader contracts, physics helpers
+npm test           # Vitest — 88 tests: stores, shader contracts, physics helpers
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit (strict)
 npm run build      # production build (typecheck + Vite)
@@ -111,9 +117,23 @@ npm run build      # production build (typecheck + Vite)
 
 CI runs lint, typecheck, tests, and build on every push ([workflow](.github/workflows/ci.yml)).
 
+### Re-recording the README media
+
+The stills and clip above are captured frame-exactly from the dev app with [`scripts/capture`](scripts/capture): `browser.js` takes over `requestAnimationFrame` and `performance.now` so virtual time advances exactly 1/fps per frame however slowly frames are saved, `server.mjs` writes them to disk, and `assemble.py` (Pillow) crops the stills and builds the looping WebP. With `npm run dev` and `node scripts/capture/server.mjs <outDir>` running:
+
+```js
+const cap = await import('/scripts/capture/browser.js');
+const { useSceneStore } = await import('/src/store/scene.store.ts');
+await cap.freeze();
+useSceneStore.getState().flyCamera({ position: [52, 10, 50], target: [0, 3, -2] });
+await cap.settle(6);
+await cap.save('hero.png', cap.grab());
+cap.thaw();
+```
+
 ### Testing philosophy
 
-The suite targets the logic where regressions would be invisible until runtime: the GLSL/JS parity contracts (terrain and waves), wave physics (dispersion, the steepness limit), the waterline lens geometry, the fog-chunk override's contract with three's shader library, Snell refraction (including total internal reflection), wave-riding motion (bounds, smoothness, tilt direction), store state machines (dive transitions, tour sequencing), the seeded PRNG that makes scene layout deterministic, and the fish geometry's conventions — the head must sit at +Z because `lookAt` aims +Z, and the tail must be forked.
+The suite targets the logic where regressions would be invisible until runtime: the GLSL/JS parity contracts (terrain and waves), wave physics (dispersion, the steepness limit, curvature against finite differences, whitecap coverage and no folding — at every sea state, from no whitecaps when calm to several times the moderate share when rough), the frame-statistics windowing behind the performance overlay, the waterline lens geometry, the fog-chunk override's contract with three's shader library, Snell refraction (including total internal reflection), wave-riding motion (bounds, smoothness, tilt direction), store state machines (dive transitions, tour sequencing), the seeded PRNG that makes scene layout deterministic, and the fish geometry's conventions — the head must sit at +Z because `lookAt` aims +Z, and the tail must be forked.
 
 ## Credits
 

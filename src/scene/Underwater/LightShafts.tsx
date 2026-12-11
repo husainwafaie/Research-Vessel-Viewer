@@ -8,12 +8,18 @@ import {
   SUN_ELEVATION_DEG,
   UNDERWATER_LIGHT_DIRECTION,
 } from '@scene/Environment/sunConfig';
+import { getSeaScales, MAX_WAVE_CURVATURE, waveCurvature } from '@scene/Environment/oceanWaves';
 
 /**
  * LightShafts — crepuscular rays ("god rays") under the surface.
  *
  * Real underwater rays are sunlight focused by surface waves, so they share
- * three properties this field reproduces:
+ * four properties this field reproduces:
+ *   - brightness set by the swell overhead: each ray samples the shared
+ *     wave field's curvature at its entry point every frame. Troughs are
+ *     concave — converging lenses — and brighten the ray beneath; crests
+ *     spread the light. As swells pass, bands of rays pulse in step with
+ *     the surface the viewer can see
  *   - all parallel, along the sun's REFRACTED direction (Snell's law bends
  *     a 50°-elevation sun to ~29° from vertical) — not individually tilted
  *   - faint, and absorbed exponentially with depth as light travels down
@@ -58,6 +64,19 @@ function inHullShadow(x: number, z: number): boolean {
   );
 }
 
+/**
+ * Ray brightness from surface curvature: 1 + gain·(∇²h / max), floored so a
+ * ray under a crest dims rather than vanishes, and scaled so the average
+ * matches the old fixed flicker (~0.6).
+ */
+const FOCUS_GAIN = 1.8;
+function focusFactor(curvature: number): number {
+  // Calm seas focus less, physically; rough ones are normalised back to the
+  // reference contrast rather than blowing the rays out
+  const norm = MAX_WAVE_CURVATURE * Math.max(1, getSeaScales().amplitude);
+  return 0.6 * Math.max(0.15, 1 + FOCUS_GAIN * (curvature / norm));
+}
+
 /** Peak sway, as horizontal shear per unit depth (≈ radians of tilt). */
 const SWAY_AMPLITUDE = 0.035;
 
@@ -65,10 +84,9 @@ const RAY_VERT = /* glsl */ `
   uniform vec2 uSway;
 
   attribute float aIntensity;
-  attribute float aPhase;
+  attribute float aFocus;
 
   varying float vIntensity;
-  varying float vPhase;
   varying float vWorldY;
   varying vec3  vNormalW;
   varying vec3  vViewDirW;
@@ -82,11 +100,10 @@ const RAY_VERT = /* glsl */ `
     // tilts every ray together while their surface entry points stay put
     worldPos.xz += uSway * min(worldPos.y, 0.0);
     vWorldY = worldPos.y;
-    vPhase = aPhase;
     // Instances scale x/z equally, so mat3(world) keeps radial normals radial
     vNormalW = normalize(mat3(world) * normal);
     vViewDirW = normalize(cameraPosition - worldPos.xyz);
-    vIntensity = aIntensity;
+    vIntensity = aIntensity * aFocus;
 
     vec4 mvPosition = viewMatrix * worldPos;
     gl_Position = projectionMatrix * mvPosition;
@@ -98,10 +115,8 @@ const RAY_VERT = /* glsl */ `
 const RAY_FRAG = /* glsl */ `
   uniform vec3  uColor;
   uniform float uAttenuation;
-  uniform float uTime;
 
   varying float vIntensity;
-  varying float vPhase;
   varying float vWorldY;
   varying vec3  vNormalW;
   varying vec3  vViewDirW;
@@ -123,10 +138,7 @@ const RAY_FRAG = /* glsl */ `
       float fogVisibility = 1.0;
     #endif
 
-    // Waves focus and defocus each ray: two incommensurate sines per ray
-    float flicker = 0.6 + 0.4 * sin(uTime * 0.9 + vPhase) * sin(uTime * 0.53 + vPhase * 2.3);
-
-    float alpha = vIntensity * flicker * thickness * depthFade * entryFade * fogVisibility;
+    float alpha = vIntensity * thickness * depthFade * entryFade * fogVisibility;
     gl_FragColor = vec4(uColor, alpha);
   }
 `;
@@ -134,7 +146,8 @@ const RAY_FRAG = /* glsl */ `
 interface RayField {
   matrices: THREE.Matrix4[];
   intensities: Float32Array;
-  phases: Float32Array;
+  /** Surface entry points (x, z) — where each ray samples the swell. */
+  entries: Float32Array;
 }
 
 /** Deterministic ray layout: surface entry points + per-ray brightness. */
@@ -149,7 +162,7 @@ function buildRayField(): RayField {
 
   const matrices: THREE.Matrix4[] = [];
   const intensities = new Float32Array(RAY_COUNT);
-  const phases = new Float32Array(RAY_COUNT);
+  const entries = new Float32Array(RAY_COUNT * 2);
 
   for (let i = 0; i < RAY_COUNT; i++) {
     // Rejection-sample entry points outside the hull's shadow (seeded, so
@@ -169,10 +182,11 @@ function buildRayField(): RayField {
       new THREE.Matrix4().compose(centre, orient, new THREE.Vector3(width, 1, width)),
     );
     intensities[i] = 0.05 + rand() * 0.07;
-    phases[i] = rand() * Math.PI * 2;
+    entries[i * 2] = entry.x;
+    entries[i * 2 + 1] = entry.z;
   }
 
-  return { matrices, intensities, phases };
+  return { matrices, intensities, entries };
 }
 
 const RAY_FIELD = buildRayField();
@@ -188,7 +202,9 @@ export function LightShafts() {
       'aIntensity',
       new THREE.InstancedBufferAttribute(RAY_FIELD.intensities, 1),
     );
-    geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(RAY_FIELD.phases, 1));
+    const focus = new THREE.InstancedBufferAttribute(new Float32Array(RAY_COUNT).fill(1), 1);
+    focus.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aFocus', focus);
     return geo;
   }, []);
 
@@ -207,7 +223,6 @@ export function LightShafts() {
           {
             uColor: { value: new THREE.Color('#9fdcff') },
             uAttenuation: { value: DEPTH_ATTENUATION },
-            uTime: { value: 0 },
             uSway: { value: new THREE.Vector2() },
           },
         ]),
@@ -217,7 +232,13 @@ export function LightShafts() {
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    material.uniforms.uTime.value = t;
+    // Focusing by the swell overhead (same clock as Ocean and WaterSurface)
+    const focus = geometry.getAttribute('aFocus') as THREE.InstancedBufferAttribute;
+    for (let i = 0; i < RAY_COUNT; i++) {
+      const c = waveCurvature(RAY_FIELD.entries[i * 2], RAY_FIELD.entries[i * 2 + 1], t);
+      focus.setX(i, focusFactor(c));
+    }
+    focus.needsUpdate = true;
     // Slow, never-repeating wander of the shared ray angle
     (material.uniforms.uSway.value as THREE.Vector2).set(
       SWAY_AMPLITUDE * (Math.sin(t * 0.21) + 0.5 * Math.sin(t * 0.47 + 1.3)) / 1.5,

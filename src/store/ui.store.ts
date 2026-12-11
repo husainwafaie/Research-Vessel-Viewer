@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
+import { DEFAULT_SEA_LEVEL } from '@scene/Environment/seaState';
 
 export type ActivePanel = 'component' | 'systems' | 'tour' | null;
 
@@ -42,8 +43,16 @@ interface UIState {
   loadingProgress: number;
   /** Underwater ambience mute (audio only plays underwater). */
   audioMuted: boolean;
-  /** Render quality — 'low' halves particle counts and seafloor tessellation. */
+  /**
+   * Render quality — 'low' caps the pixel ratio at 1.5, coarsens the ocean
+   * and seafloor grids, halves particle and spray counts, and draws
+   * whitecaps out to 500 m instead of 1.5 km.
+   */
   quality: RenderQuality;
+  /** Performance overlay (fps, frame time, draw calls); `?stats` opens it. */
+  statsVisible: boolean;
+  /** Sea-state slider position, 0 (calm) – 1 (very rough); see seaState.ts. */
+  seaLevel: number;
 }
 
 interface UIActions {
@@ -55,6 +64,8 @@ interface UIActions {
   setLoadingProgress: (progress: number) => void;
   toggleAudioMuted: () => void;
   toggleQuality: () => void;
+  toggleStats: () => void;
+  setSeaLevel: (level: number) => void;
 }
 
 // subscribeWithSelector: useUnderwaterAudio subscribes to audioMuted without
@@ -69,6 +80,9 @@ export const useUIStore = create<UIState & UIActions>()(
   loadingProgress: 0,
   audioMuted: false,
   quality: loadStoredQuality(),
+  statsVisible:
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stats'),
+  seaLevel: DEFAULT_SEA_LEVEL,
 
   openPanel: (panel) => set({ activePanel: panel }),
 
@@ -94,5 +108,9 @@ export const useUIStore = create<UIState & UIActions>()(
       }
       return { quality };
     }),
+
+  toggleStats: () => set((s) => ({ statsVisible: !s.statsVisible })),
+
+  setSeaLevel: (level) => set({ seaLevel: Math.min(1, Math.max(0, level)) }),
   })),
 );

@@ -2,7 +2,14 @@ import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 
-import { Ocean, VesselSky, SkyEnvironment, Lighting, Atmosphere } from './Environment';
+import {
+  Ocean,
+  VesselSky,
+  SkyEnvironment,
+  Lighting,
+  Atmosphere,
+  SeaStateDriver,
+} from './Environment';
 import { CameraController } from './Camera/CameraController';
 import { WaterlineBob } from './Camera/WaterlineBob';
 import { VesselModel } from './Vessel/VesselModel';
@@ -13,6 +20,7 @@ import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
+import { PerfProbeGate } from './PerfProbe';
 import { PostProcessing } from './PostProcessing';
 import { MarineSnow } from './Underwater/MarineSnow';
 import { Bubbles } from './Underwater/Bubbles';
@@ -57,6 +65,7 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
   const resetCamera    = useSceneStore((s) => s.resetCamera);
   const closePanel     = useUIStore((s) => s.closePanel);
   const isUnderwater   = useSceneStore((s) => s.isSubmerged);
+  const quality        = useUIStore((s) => s.quality);
 
   function handlePointerMissed() {
     clearSelection();
@@ -67,7 +76,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      // Pixel count dominates on phones (DPR 3): every full-screen pass and
+      // the ocean's per-pixel shading scale with it, so low quality caps at
+      // 1.5× (~44% fewer pixels than 2×)
+      dpr={quality === 'low' ? [1, 1.5] : [1, 2]}
       camera={{
         position: defaultCam.position,
         fov: defaultCam.fov ?? 50,
@@ -98,6 +110,9 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
     >
       {/* ── Atmosphere sets fog and background color first ── */}
       <Atmosphere />
+      {/* Eases the live sea toward the sea-state slider, ahead of every
+          frame callback that samples the waves */}
+      <SeaStateDriver />
 
       <Suspense fallback={null}>
         {/* Sky dome hidden underwater — the camera is below the skybox sphere
@@ -132,6 +147,9 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
 
       {/* Bridges Three.js load progress into the UI store for LoadingScreen */}
       <SceneReadyNotifier />
+
+      {/* Frame stats for the performance overlay — mounted only while shown */}
+      <PerfProbeGate />
 
       {/* ── Underwater effects (all self-gate on cameraMode) ─────────────── */}
       {/* Shimmering BackSide water-surface ceiling at y ≈ 0 */}

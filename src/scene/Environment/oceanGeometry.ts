@@ -33,6 +33,19 @@ export const DEFAULT_OCEAN_GRID: OceanGridOptions = {
   segments: 256,
 };
 
+/**
+ * Low render quality: ~40% of the vertices. Rings are still close enough
+ * for ≥ 4 samples across the shortest wave, so the swell keeps its shape;
+ * only the fine near-field facets get coarser.
+ */
+export const LOW_OCEAN_GRID: OceanGridOptions = {
+  nearRadius: 120,
+  nearSpacing: 3,
+  outerRadius: 10000,
+  farRings: 60,
+  segments: 192,
+};
+
 /** Ring radii, innermost first (excludes the centre point). */
 export function oceanRingRadii(opts: OceanGridOptions = DEFAULT_OCEAN_GRID): number[] {
   const radii: number[] = [];

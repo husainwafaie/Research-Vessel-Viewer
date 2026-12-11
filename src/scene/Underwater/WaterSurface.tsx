@@ -1,11 +1,21 @@
 import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useUIStore } from '@store/ui.store';
 import { useSceneStore } from '@store/scene.store';
 import { SUN_DIRECTION } from '@scene/Environment/sunConfig';
 import { FOG_GRADIENT_STOPS } from '@scene/Environment/directionalFog';
-import { SWELL_NORMAL_GAIN, WAVES_GLSL } from '@scene/Environment/oceanWaves';
-import { createOceanGeometry } from '@scene/Environment/oceanGeometry';
+import {
+  createWaveUniforms,
+  SWELL_NORMAL_GAIN,
+  WAVES_GLSL,
+  writeWaveUniforms,
+} from '@scene/Environment/oceanWaves';
+import {
+  createOceanGeometry,
+  DEFAULT_OCEAN_GRID,
+  LOW_OCEAN_GRID,
+} from '@scene/Environment/oceanGeometry';
 
 /**
  * WaterSurface — the underside of the ocean surface, seen from below.
@@ -121,9 +131,11 @@ export function WaterSurface() {
   const isUnderwater = useSceneStore((s) => s.isSubmerged);
   const meshRef = useRef<THREE.Mesh>(null);
 
+  // Added after the merge (which clones): written in place every frame
+  const waveUniforms = useMemo(() => createWaveUniforms(), []);
   const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
+    () => {
+      const m = new THREE.ShaderMaterial({
         vertexShader: SURFACE_VERT,
         fragmentShader: SURFACE_FRAG,
         side: THREE.BackSide,
@@ -137,18 +149,26 @@ export function WaterSurface() {
             uSkyColor: { value: new THREE.Color(0.55, 0.85, 1.0).multiplyScalar(1.6) },
           },
         ]),
-      }),
-    [],
+      });
+      Object.assign(m.uniforms, waveUniforms);
+      return m;
+    },
+    [waveUniforms],
   );
 
   // Shared with the Ocean: same grid, so the two surfaces coincide
-  const geometry = useMemo(() => createOceanGeometry(), []);
+  const quality = useUIStore((s) => s.quality);
+  const geometry = useMemo(
+    () => createOceanGeometry(quality === 'low' ? LOW_OCEAN_GRID : DEFAULT_OCEAN_GRID),
+    [quality],
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     material.uniforms.uTime.value = t;
     material.uniforms.uWaveTime.value = t; // same clock as Ocean and VesselMotion
+    writeWaveUniforms(waveUniforms);
   });
 
   if (!isUnderwater) return null;
