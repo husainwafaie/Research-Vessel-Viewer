@@ -15,7 +15,7 @@ const STATUS: Record<OperationId, (elapsed: number) => SurveyStatus> = {
 };
 
 /**
- * OperationStatus — top-centre readout while a vessel operation runs: what
+ * OperationStatus — centred readout while a vessel operation runs: what
  * it is, its current phase, overall progress, and a Stop button.
  *
  * Phase text comes from the operation's own timeline (the same pure
@@ -53,8 +53,10 @@ export function OperationStatus() {
           // Centred via motion's x: a Tailwind translate would be replaced
           // by the transform motion writes for y
           style={{ x: '-50%' }}
-          // Below the header: it wraps to two rows on phones
-          className="absolute left-1/2 top-24 sm:top-16 glass rounded-xl px-3 py-2 w-64 pointer-events-auto"
+          // sm+: under the header. Phones: above the footer hints — the
+          // wrapped header and the depth gauge fill the top, and the panel
+          // and tour (which own the bottom) are closed while one runs
+          className="absolute left-1/2 bottom-24 sm:bottom-auto sm:top-16 glass rounded-xl px-3 py-2 w-64 pointer-events-auto"
           role="status"
           aria-live="polite"
         >

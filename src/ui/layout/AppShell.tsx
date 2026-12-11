@@ -268,7 +268,7 @@ export function AppShell() {
         <ComponentPanel />
       )}
 
-      {/* ── Top-centre: running vessel operation (survey, …) */}
+      {/* ── Centre: running vessel operation (survey, dive) */}
       <OperationStatus />
 
       {/* ── Bottom-centre: Tour panel (AnimatePresence handles mount/exit) */}
