@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useOperationStore } from '@store/operation.store';
 import { useSceneStore } from '@store/scene.store';
 import { underwaterAudio } from '@lib/underwaterAudio';
 import {
@@ -21,7 +22,8 @@ import { whaleGeometry, whaleMaterial, whaleUniforms } from './whaleModel';
  * the fog and back into it; fog does the fading at both ends. Halfway over
  * it sings, through the soundscape's own call voice, less muffled the
  * nearer it swims. Surfacing cancels a pass in progress and resets the
- * clock, so the first whale of each dive comes after a short wait.
+ * clock, so the first whale of each dive comes after a short wait; vessel
+ * operations hold passes while they run.
  */
 
 const rand = Math.random;
@@ -58,6 +60,14 @@ export function WhalePasses() {
     state.current = { pass: null, t: 0, wait: FIRST_PASS_DELAY, sang: false };
   }, [isUnderwater]);
 
+  // Operations fly the camera somewhere new, which can put it on a pass's
+  // line: drop the pass as one starts (the flight hides it), and plan no
+  // new one until it ends
+  const operation = useOperationStore((s) => s.operation);
+  useEffect(() => {
+    if (operation) state.current = { pass: null, t: 0, wait: FIRST_PASS_DELAY, sang: false };
+  }, [operation]);
+
   useFrame(({ camera }, delta) => {
     const mesh = meshRef.current;
     if (!mesh) return;
@@ -66,8 +76,9 @@ export function WhalePasses() {
     whaleUniforms.uSwimTime.value += dt;
 
     if (!s.pass) {
-      s.wait -= dt;
       mesh.visible = false;
+      if (useOperationStore.getState().operation) return;
+      s.wait -= dt;
       if (s.wait > 0) return;
       camera.getWorldDirection(forward);
       s.pass = planPass(camera.position.toArray(), forward.toArray(), rand);
