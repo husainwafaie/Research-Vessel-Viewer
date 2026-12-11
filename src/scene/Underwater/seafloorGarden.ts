@@ -31,29 +31,48 @@ export interface GardenPlant {
   tint: number;
 }
 
-export const PATCH_COUNT = 11;
+/**
+ * Patches placed where the view goes: either side of the ROV's bottom run
+ * (its lamps sweep them), by the boulder field off the starboard quarter,
+ * and ahead of the bow under the dive views. The rest scatter in a ring.
+ */
+const ANCHOR_PATCHES: [number, number][] = [
+  [-36, -18],
+  [-24, -34],
+  [-22, 10],
+  [32, 56],
+  [14, -42],
+];
+const RANDOM_PATCHES = 7;
+export const PATCH_COUNT = ANCHOR_PATCHES.length + RANDOM_PATCHES;
 const PLANTS_PER_PATCH = 42;
 const PATCH_RADIUS = 9;
-const RING_MIN = 22;
-const RING_MAX = 190;
+const RING_MIN = 40;
+const RING_MAX = 150;
 /** Tallest stalks stop this far under the ROV's bottom flight height. */
 export const ROV_CLEARANCE = 1;
 
 const HEIGHTS: Record<GardenSpecies, [number, number]> = {
   whip: [1.6, 4.2],
-  pen: [0.6, 1.3],
+  pen: [0.9, 1.8],
 };
 
-/** Deterministic layout: patches scattered in a ring round the vessel,
- *  plants clustered within each, seated on the terrain. */
+/** Deterministic layout: anchored and ring-scattered patches, plants
+ *  clustered within each, seated on the terrain. */
 export function layoutGarden(seed = 0x9a2de0): GardenPlant[] {
   const rand = mulberry32(seed);
   const plants: GardenPlant[] = [];
   for (let p = 0; p < PATCH_COUNT; p++) {
-    const a = rand() * Math.PI * 2;
-    const r = RING_MIN + Math.sqrt(rand()) * (RING_MAX - RING_MIN);
-    const cx = Math.cos(a) * r;
-    const cz = Math.sin(a) * r;
+    let cx: number;
+    let cz: number;
+    if (p < ANCHOR_PATCHES.length) {
+      [cx, cz] = ANCHOR_PATCHES[p];
+    } else {
+      const a = rand() * Math.PI * 2;
+      const r = RING_MIN + Math.sqrt(rand()) * (RING_MAX - RING_MIN);
+      cx = Math.cos(a) * r;
+      cz = Math.sin(a) * r;
+    }
     // Patches lean one way or the other: whip thickets, pen meadows
     const whipShare = 0.25 + rand() * 0.5;
     for (let i = 0; i < PLANTS_PER_PATCH; i++) {
