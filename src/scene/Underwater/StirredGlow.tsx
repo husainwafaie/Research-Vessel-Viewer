@@ -16,7 +16,7 @@ import { wakeSparks } from './wakeSparks';
  * curve as the Drifters. Peak brightness clears the bloom threshold.
  */
 
-// Camera speed (units/s) below which the water stays dark: orbit damping
+// Camera speed (units/s) below which the water stays dark: orbit damping,
 // the buoyancy sway, and gently following the ROV shouldn't light it up
 const STIR_THRESHOLD = 2;
 const SPARKS_PER_UNIT_SPEED = 30;

@@ -145,3 +145,24 @@ export const SEAFLOOR_LIGHT_GLSL = /* glsl */ `
     return vec3(1.0, 0.95, 0.85) * cone * ndl * falloff * uLampOn;
   }
 `;
+
+/**
+ * Patch a standard material's fragment shader to add the seafloor light on
+ * top of its own lights, so things on the bottom (rocks, coral) sit in the
+ * same light as the sand. The caller's vertex patch must write world
+ * position to `varying vec3 vFloorWorld`. Declares `floorNormal` (world)
+ * for later chunks; `extraGlsl` is inserted with the declarations.
+ */
+export function litLikeSeafloor(fragmentShader: string, extraGlsl = ''): string {
+  return fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vFloorWorld;\n${SEAFLOOR_LIGHT_GLSL}\n${extraGlsl}`)
+    .replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+      // View-space normal back to world (row-vector multiply = transpose)
+      vec3 floorNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+      // Same albedo × irradiance form as the sand, so both match
+      reflectedLight.directDiffuse += diffuseColor.rgb *
+        (seafloorSunlight(floorNormal, vFloorWorld) + seafloorLampLight(floorNormal, vFloorWorld));`,
+    );
+}

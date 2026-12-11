@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { mulberry32 } from '@lib/random';
 import { FLOOR_Y, terrainHeight } from './seafloorHeight';
-import { SEAFLOOR_LIGHT_GLSL, seafloorLightUniforms } from './seafloorLight';
+import { litLikeSeafloor, seafloorLightUniforms } from './seafloorLight';
 import { SONAR_GLSL, sonarUniforms } from './sonarSurvey';
 
 const COUNT = 140;
@@ -41,27 +41,13 @@ function addSeafloorLight(material: THREE.MeshStandardMaterial): void {
         #endif
         vFloorWorld = (modelMatrix * floorWorld).xyz;`,
       );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>\nvarying vec3 vFloorWorld;\n${SEAFLOOR_LIGHT_GLSL}\n${SONAR_GLSL}`,
-      )
-      .replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
-        // View-space normal back to world (row-vector multiply = transpose)
-        vec3 floorNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        // Same albedo × irradiance form as the sand, so both match
-        reflectedLight.directDiffuse += diffuseColor.rgb *
-          (seafloorSunlight(floorNormal, vFloorWorld) + seafloorLampLight(floorNormal, vFloorWorld));`,
-      )
-      .replace(
-        '#include <fog_fragment>',
-        `// Rocks show in the survey's bathymetry like the sand around them
+    shader.fragmentShader = litLikeSeafloor(shader.fragmentShader, SONAR_GLSL).replace(
+      '#include <fog_fragment>',
+      `// Rocks show in the survey's bathymetry like the sand around them
         vec4 swath = sonarSwath(vFloorWorld, floorNormal);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, swath.rgb, swath.a);
         #include <fog_fragment>`,
-      );
+    );
   };
 }
 
