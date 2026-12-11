@@ -95,7 +95,7 @@ const FLOOR_FRAG = /* glsl */ `
     // Valleys catch less of the open water above them
     float occlusion = 0.55 + 0.45 * clamp(vHeight / 6.0, 0.0, 1.0);
 
-    gl_FragColor = vec4(sand * (ambient + seafloorSunlight(n, vWorldPos)) * occlusion, 1.0);
+    gl_FragColor = vec4(sand * (ambient + seafloorSunlight(n, vWorldPos) + seafloorLampLight(n, vWorldPos)) * occlusion, 1.0);
     // Exact terrain height, not the coarse mesh's interpolation, so the
     // survey's contours run smooth
     vec4 swath = sonarSwath(vec3(p.x, ${FLOOR_Y.toFixed(1)} + terrainHeight(p), p.y), n);

@@ -52,7 +52,8 @@ function addSeafloorLight(material: THREE.MeshStandardMaterial): void {
         // View-space normal back to world (row-vector multiply = transpose)
         vec3 floorNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
         // Same albedo × irradiance form as the sand, so both match
-        reflectedLight.directDiffuse += diffuseColor.rgb * seafloorSunlight(floorNormal, vFloorWorld);`,
+        reflectedLight.directDiffuse += diffuseColor.rgb *
+          (seafloorSunlight(floorNormal, vFloorWorld) + seafloorLampLight(floorNormal, vFloorWorld));`,
       )
       .replace(
         '#include <fog_fragment>',
