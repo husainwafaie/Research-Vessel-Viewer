@@ -1,26 +1,34 @@
 import { useRef, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
 import { TERRAIN_GLSL } from './seafloorHeight';
+import { SEAFLOOR_LIGHT_GLSL, seafloorLightUniforms, updateSeafloorLight } from './seafloorLight';
+import {
+  DOWNWELLING_GAIN,
+  UPWELLING_GAIN,
+  WATER_LIGHT_INTENSITY,
+} from '@scene/Environment/waterPalette';
 
 /**
  * Seafloor — a procedurally shaded and displaced ocean bottom.
  *
  * Base plane at y = −55 (≈ 154 m display depth at DEPTH_SCALE=2.8), below
- * the vessel's keel (y ≈ −3).  The vertex shader raises a static dune field
+ * the vessel's keel (y ≈ −3). The vertex shader raises a static dune field
  * from the shared terrainHeight() definition (seafloorHeight.ts — the same
- * formula SeafloorScatter uses in JS to seat rocks on the surface), and the
- * fragment shader darkens valleys for cheap relief shading.
+ * formula SeafloorScatter uses in JS to seat rocks on the surface).
  *
- * The sandy ripple pattern is two-octave value noise with a slow scroll to
- * mimic current-driven sediment movement.  No external texture is required —
- * everything is procedural.
+ * Lighting, all per fragment:
+ *   - Water-column ambient: the same fog-derived down/up-welling hemisphere
+ *     WaterColumnLight gives the rocks and fish.
+ *   - Refracted sunlight with swell-focused caustics (seafloorLight.ts,
+ *     shared with the rocks), on an analytic normal — finite differences of
+ *     terrainHeight plus wind-ripple marks in the sand — so the shading is
+ *     smooth even where the mesh is coarse.
  */
 
 const FLOOR_VERT = /* glsl */ `
-  varying vec2 vUv;
   varying vec3 vWorldPos;
   varying float vHeight;
 
@@ -29,7 +37,6 @@ const FLOOR_VERT = /* glsl */ `
   ${TERRAIN_GLSL}
 
   void main() {
-    vUv = uv;
     // Static dune displacement along local +Z (world +Y after the −90°
     // X-rotation), evaluated on the pre-displacement world XZ position
     vec4 flat_ = modelMatrix * vec4(position, 1.0);
@@ -45,37 +52,47 @@ const FLOOR_VERT = /* glsl */ `
 `;
 
 const FLOOR_FRAG = /* glsl */ `
-  uniform float uTime;
-  varying vec2  vUv;
+  uniform vec3 uSky;    // down-welling ambient (already × intensity)
+  uniform vec3 uGround; // up-welling ambient
   varying vec3  vWorldPos;
   varying float vHeight;
 
   #include <fog_pars_fragment>
 
-  // Shared value-noise implementation (terrainHash/terrainNoise) — the same
-  // functions the vertex shader uses for displacement
-  ${TERRAIN_GLSL}
+  // Refracted sun + swell-focused caustics, shared with the rocks; brings
+  // terrainHeight/terrainNoise along
+  ${SEAFLOOR_LIGHT_GLSL}
+
+  // Wind-driven sand ripples: long-crested marks ~1.6 units apart, their
+  // crests bent by noise so they never look ruled
+  float ripplePhase(vec2 p) {
+    vec2 dir = normalize(vec2(0.8, 0.6));
+    return dot(p, dir) * 3.9 + terrainNoise(p * 0.15) * 6.0;
+  }
 
   void main() {
-    // Slowly scrolling UV — simulates current-driven sediment movement
-    vec2 scroll = vUv * 18.0 + vec2(uTime * 0.012, uTime * 0.008);
+    vec2 p = vWorldPos.xz;
 
-    // Two octaves of noise — coarse ripples + fine sand grain
-    float n = terrainNoise(scroll) * 0.65
-            + terrainNoise(scroll * 2.8 + vec2(5.2, 1.3)) * 0.35;
+    // Analytic normal from the terrain height field, plus ripple relief
+    float e = 0.6;
+    float hx = terrainHeight(p + vec2(e, 0.0)) - terrainHeight(p - vec2(e, 0.0));
+    float hz = terrainHeight(p + vec2(0.0, e)) - terrainHeight(p - vec2(0.0, e));
+    vec3 n = normalize(vec3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
+    float ph = ripplePhase(p);
+    vec2 rippleSlope = normalize(vec2(0.8, 0.6)) * cos(ph) * 0.2;
+    n = normalize(n - vec3(rippleSlope.x, 0.0, rippleSlope.y));
 
-    // Sandy colour range: dark grey-green to warm tan
-    vec3 sand0 = vec3(0.06, 0.10, 0.10); // deep shadow
-    vec3 sand1 = vec3(0.18, 0.22, 0.17); // mid sand
-    vec3 col = mix(sand0, sand1, n);
+    // Sand: pale where ripple crests catch fine grains, darker in troughs
+    float grain = terrainNoise(p * 0.9) * 0.6 + terrainNoise(p * 3.1 + 11.0) * 0.4;
+    vec3 sand = mix(vec3(0.34, 0.3, 0.22), vec3(0.56, 0.5, 0.38), grain);
+    sand *= 0.9 + 0.1 * sin(ph);
 
-    // Very slight iridescent tint where noise peaks — bioluminescence hint
-    col += vec3(0.0, n * n * 0.06, n * n * 0.12);
+    vec3 ambient = mix(uGround, uSky, 0.5 + 0.5 * n.y) * 0.31831; // 1/π, as three's Lambert
 
-    // Relief shading: valleys darker, dune crests brighter
-    col *= 0.55 + 0.45 * clamp(vHeight / 6.0, 0.0, 1.0);
+    // Valleys catch less of the open water above them
+    float occlusion = 0.55 + 0.45 * clamp(vHeight / 6.0, 0.0, 1.0);
 
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(sand * (ambient + seafloorSunlight(n, vWorldPos)) * occlusion, 1.0);
 
     #include <fog_fragment>
   }
@@ -85,29 +102,37 @@ export function Seafloor() {
   const isUnderwater = useSceneStore((s) => s.isSubmerged);
   const quality = useUIStore((s) => s.quality);
   const meshRef = useRef<THREE.Mesh>(null);
+  const scene = useThree((s) => s.scene);
 
   // 256² cells (~7.8 units) resolve the finest terrain octave; low quality
   // halves tessellation, softening dune detail slightly
   const segments = quality === 'low' ? 128 : 256;
 
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader:   FLOOR_VERT,
-        fragmentShader: FLOOR_FRAG,
-        // Opt into the scene's FogExp2 — without it the floor ignores the
-        // depth fog every other object fades into and shows a hard horizon
-        fog: true,
-        uniforms: THREE.UniformsUtils.merge([
-          THREE.UniformsLib.fog,
-          { uTime: { value: 0 } },
-        ]),
-      }),
-    [],
-  );
+  const material = useMemo(() => {
+    const m = new THREE.ShaderMaterial({
+      vertexShader: FLOOR_VERT,
+      fragmentShader: FLOOR_FRAG,
+      // Opt into the scene's FogExp2 — without it the floor ignores the
+      // depth fog every other object fades into and shows a hard horizon
+      fog: true,
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        { uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() } },
+      ]),
+    });
+    // Shared objects (not cloned by merge): updated once per frame below
+    Object.assign(m.uniforms, seafloorLightUniforms);
+    return m;
+  }, []);
 
   useFrame(({ clock }) => {
-    material.uniforms.uTime.value = clock.getElapsedTime();
+    updateSeafloorLight(clock.getElapsedTime());
+    const u = material.uniforms;
+    if (scene.fog instanceof THREE.FogExp2) {
+      const k = WATER_LIGHT_INTENSITY;
+      (u.uSky.value as THREE.Color).copy(scene.fog.color).multiplyScalar(DOWNWELLING_GAIN * k);
+      (u.uGround.value as THREE.Color).copy(scene.fog.color).multiplyScalar(UPWELLING_GAIN * k);
+    }
   });
 
   if (!isUnderwater) return null;

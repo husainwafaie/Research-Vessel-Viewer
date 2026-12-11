@@ -6,13 +6,15 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 
 **Live demo: [research-vessel-viewer.vercel.app](https://research-vessel-viewer.vercel.app/)**
 
-![From the surface, down through the waterline, to the hull seen from below](docs/demo.webp)
+![From the surface, down through the waterline and past the hull, to caustics rippling across the seafloor](docs/demo.webp)
 
 | On the surface | At the waterline |
 |---|---|
 | ![The research vessel riding a rolling swell, with whitecaps and spray at the bow](public/og-image.jpg) | ![A half-above, half-below view: the hull's red fading under water beneath a wavy meniscus](docs/waterline.jpg) |
 | **Beneath the hull** | **Looking up** |
 | ![A school of fish passing the hull's silhouette against Snell's window, under refracted god rays](docs/underwater.jpg) | ![The keel silhouetted against Snell's window, its edge bulging with the swell overhead](docs/snells-window.jpg) |
+| **On the seafloor** | **Very rough sea** |
+| ![A boulder on rippled sand 150 m down, both laced with drifting caustic light, a fish passing overhead](docs/seafloor.jpg) | ![The vessel pitching among steep swells breaking into whitecaps](docs/rough-sea.jpg) |
 
 *Real-time frames captured from the app — no pre-rendered or painted assets.*
 
@@ -69,7 +71,7 @@ Each effect is a self-contained component that mounts only while submerged:
 | Fish schools | 3 draw calls (one `InstancedMesh` per species). School centres follow analytic elliptical orbits; each fish adds a persistent offset + two-sine wander. Position is a **pure function of elapsed time** — O(n), no neighbour queries, no accumulated state. Shader injection (`onBeforeCompile`) adds tail undulation, countershading by body height, and a silver glint where a rolled flank mirrors the light overhead. |
 | God rays | 40 instanced beams, all **parallel to the refracted sun direction** (Snell's law bends a 50° sun to ~29° from vertical), absorbed exponentially with depth. No rays enter where the hull and its superstructure shade the surface. A depth-proportional shear sways them together; each ray's brightness is the **curvature of the swell at its entry point** (∇²h from the shared wave model): troughs are concave lenses that focus sunlight, crests spread it, so bands of rays pulse in step with the visible surface. Distance fade multiplies by fog *visibility* — blending an additive ray toward fog colour would brighten it. |
 | Hull caustics | A world-space interference pattern injected into the vessel's PBR materials (`onBeforeCompile` → `totalEmissiveRadiance`), masked by waterline height and surface orientation. |
-| Seafloor | A displaced plane whose height field is defined **once** in `seafloorHeight.ts` as matching GLSL + JS implementations: the GPU displaces vertices while the CPU seats 140 instanced rocks on the exact same surface. A unit test guards the parity. |
+| Seafloor | A displaced plane whose height field is defined **once** in `seafloorHeight.ts` as matching GLSL + JS implementations: the GPU displaces vertices while the CPU seats 140 instanced rocks on the exact same surface. A unit test guards the parity. Sand and rocks share one light (`seafloorLight.ts`): refracted sun reddened by the water column plus an animated, noise-warped Voronoi caustic web, gathered into bands by the **Gerstner curvature where that light entered the surface** — the same signal as the god rays, so the sea-state slider reaches the bottom. The web fades to its mean brightness where cells shrink below a few pixels rather than shimmering. |
 | Plankton / marine snow / bubbles | CPU-mutated point clouds with camera-relative respawn; bioluminescent drifters pulse past the bloom threshold. |
 | Camera drift | Buoyancy sway applied around OrbitControls via a two-phase frame loop (remove offset before the controls update, re-apply after) so it never leaks into orbit state. |
 | Ambience | WebAudio graph from noise buffers and oscillators — no audio files. Whale calls use three inharmonic partials with a scoop-then-fall pitch contour. |

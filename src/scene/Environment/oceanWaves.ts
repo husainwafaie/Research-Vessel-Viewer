@@ -225,4 +225,15 @@ ${DERIVED_WAVES.map(
 ).join('')}
     return (1.0 + jxx) * (1.0 + jzz) - jxz * jxz;
   }
+
+  // Surface curvature ∇²h at rest point xz (see waveCurvature): positive
+  // under troughs, which focus sunlight
+  float gerstnerCurvature(vec2 xz, float t) {
+    float c = 0.0;
+${DERIVED_WAVES.map(
+  (w) =>
+    `    c -= ${f(w.k * w.k * w.a)} * sin(${f(w.k)} * dot(vec2(${f(w.dx)}, ${f(w.dz)}), xz) - ${f(w.omega)} * t + ${f(w.phase)});`,
+).join('\n')}
+    return c * uWaveAmp;
+  }
 `;
