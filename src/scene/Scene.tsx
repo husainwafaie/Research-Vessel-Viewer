@@ -29,6 +29,7 @@ import { CausticProjector } from './Underwater/CausticProjector';
 import { LightShafts } from './Underwater/LightShafts';
 import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
+import { CoralGarden } from './Underwater/CoralGarden';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
@@ -161,6 +162,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <Seafloor />
       {/* Instanced rocks and debris seated on the seafloor terrain */}
       <SeafloorScatter />
+      {/* Sea whips and sea pens swaying in the bottom current */}
+      <CoralGarden />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
