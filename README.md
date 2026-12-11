@@ -15,6 +15,8 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 | ![A school of fish passing the hull's silhouette against Snell's window, under refracted god rays](docs/underwater.jpg) | ![The keel silhouetted against Snell's window, its edge bulging with the swell overhead](docs/snells-window.jpg) |
 | **On the seafloor** | **Very rough sea** |
 | ![A boulder on rippled sand 150 m down, both laced with drifting caustic light, a fish passing overhead](docs/seafloor.jpg) | ![The vessel pitching among steep swells breaking into whitecaps](docs/rough-sea.jpg) |
+| **Multibeam survey** | **ROV dive** |
+| ![The sonar's acoustic fan reaching down from the keel while the seafloor below is painted as a hillshaded, contoured bathymetric chart](docs/sonar-survey.jpg) | ![The yellow ROV on its umbilical, lamps throwing beams and a warm pool of light across the sand](docs/rov-dive.jpg) |
 
 *Real-time frames captured from the app — no pre-rendered or painted assets.*
 
@@ -24,6 +26,7 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 - **Physically-grounded water optics** — Snell's window seen from below, god rays bent by real refraction, Fresnel-correct ocean reflectance, and fog that is bright looking up and dark looking down
 - **A living ocean** — ~200 instanced fish across three species: GPU tail undulation, countershading, and silver flank glints as they roll; schools part around the camera
 - **A ship that rides the sea** — Gerstner swell displaced on the GPU, with the hull heaving, pitching, and rolling on the very waves you see; foam that piles up and spray that flies where the swell slams into the hull; a **sea-state slider** from glassy calm to very rough that builds or lays down the whole sea — swell, whitecaps, spray, and the ship's motion — in seconds; sky reflections on steel and glass from a captured environment map
+- **Vessel operations** — run a **multibeam survey** from the sonar's panel and watch the acoustic fan sweep the keel line while the seafloor is painted as a contoured bathymetric chart; or **deploy the ROV** from its hangar and follow it over the side, down its umbilical to the bottom, lamps lighting the sand, and home again
 - **Fully procedural** — every effect (geometry, textures, audio) is generated in code; the only binary assets are the vessel model and one water normal map
 - **Procedural soundscape** — pressure rumble, surge swells, and synthesized whale calls built from WebAudio primitives, scaling with depth
 
@@ -33,7 +36,7 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 src/
 ├── data/        Vessel systems, components, and tour definitions (pure data)
 ├── domain/      Types and selectors — the data layer's contract
-├── store/       Zustand stores: scene (camera/selection), ui, tour
+├── store/       Zustand stores: scene (camera/selection), ui, tour, operation
 ├── scene/       React-three-fiber scene graph
 │   ├── Camera/       OrbitControls wrapper + lerp-based transitions
 │   ├── Environment/  Ocean, sky + environment map, lighting, directional fog
@@ -72,6 +75,7 @@ Each effect is a self-contained component that mounts only while submerged:
 | God rays | 40 instanced beams, all **parallel to the refracted sun direction** (Snell's law bends a 50° sun to ~29° from vertical), absorbed exponentially with depth. No rays enter where the hull and its superstructure shade the surface. A depth-proportional shear sways them together; each ray's brightness is the **curvature of the swell at its entry point** (∇²h from the shared wave model): troughs are concave lenses that focus sunlight, crests spread it, so bands of rays pulse in step with the visible surface. Distance fade multiplies by fog *visibility* — blending an additive ray toward fog colour would brighten it. |
 | Hull caustics | A world-space interference pattern injected into the vessel's PBR materials (`onBeforeCompile` → `totalEmissiveRadiance`), masked by waterline height and surface orientation. |
 | Seafloor | A displaced plane whose height field is defined **once** in `seafloorHeight.ts` as matching GLSL + JS implementations: the GPU displaces vertices while the CPU seats 140 instanced rocks on the exact same surface. A unit test guards the parity. Sand and rocks share one light (`seafloorLight.ts`): refracted sun reddened by the water column plus an animated, noise-warped Voronoi caustic web, gathered into bands by the **Gerstner curvature where that light entered the surface** — the same signal as the god rays, so the sea-state slider reaches the bottom. The web fades to its mean brightness where cells shrink below a few pixels rather than shimmering. |
+| Operations | A multibeam survey and an ROV dive, each a **pure function of seconds since start** (`sonarSurvey.ts`, `rovDive.ts`) so every part — floor paint, acoustic fan, vehicle, umbilical, lamps, readout — agrees frame-exactly and captured clips repeat. The survey's swath is coloured from the analytic terrain height (hillshade, a contour per metre) in the floor's own shader; the ROV's lamps add a spot term to the shared seafloor light, since custom-lit sand would ignore a three.js spotlight and adding lights at runtime would recompile every lit material. The camera follows the ROV by easing the orbit target onto it and moving the camera by the same step, so orbit and zoom keep working mid-dive. Tests pin the timelines: continuity at 60 fps, hull and dune clearance, lamps only under water. |
 | Plankton / marine snow / bubbles | CPU-mutated point clouds with camera-relative respawn; bioluminescent drifters pulse past the bloom threshold. |
 | Camera drift | Buoyancy sway applied around OrbitControls via a two-phase frame loop (remove offset before the controls update, re-apply after) so it never leaks into orbit state. |
 | Ambience | WebAudio graph from noise buffers and oscillators — no audio files. Whale calls use three inharmonic partials with a scoop-then-fall pitch contour. |
@@ -96,6 +100,7 @@ A few of the most instructive fixes, found by verifying every change visually:
 - **The underwater "blue" was an accident.** The real fog was near-black; the blue came from an *unfogged* surface plane. Fogging it correctly turned the scene black — which is why the directional fog and water-column light exist.
 - **~500 WebGL errors per page load** traced to `postprocessing` cloning a depth texture: in modern three.js, clones share the GPU texture, so the depth blit read and wrote the same image. Fixed upstream in 6.39.6.
 - **Dive Tour stops stuck at the surface.** The surface orbit clamp held below-target camera poses above the waterline, so transitions never settled. Orbit limits now consider where the camera is *heading*.
+- **One NaN blacked out the whole frame.** The ROV's lamp beams faded with `pow(1.0 - t, 2.2)`; interpolation nudged `t` a hair past 1 at the far rim, and `pow` of a negative base is NaN. Bloom's blur pyramid then smeared that handful of pixels across every mip until the entire frame read exactly zero. Clamping the base fixed it — and every frame grabbed by the capture tooling being exactly `(0, 0, 0)` is what pointed there.
 
 ### Performance
 
@@ -111,7 +116,7 @@ A few of the most instructive fixes, found by verifying every change visually:
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm test           # Vitest — 88 tests: stores, shader contracts, physics helpers
+npm test           # Vitest — 108 tests: stores, shader contracts, physics helpers
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit (strict)
 npm run build      # production build (typecheck + Vite)
