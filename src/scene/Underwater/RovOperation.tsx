@@ -8,6 +8,7 @@ import type { CameraTarget } from '@domain/types';
 import { DIVE_DURATION, LARS_TIP, rovPoseAt, tetherPoints, type Vec3 } from './rovDive';
 import { buildRov } from './rovModel';
 import { setSeafloorLamp } from './seafloorLight';
+import { wakeSparks } from './wakeSparks';
 
 /**
  * RovOperation — flies the ROV through its dive while the 'rov_deploy'
@@ -29,6 +30,12 @@ const BEAM_LENGTH = 16;
 const BEAM_RADIUS = 4.2;
 // How quickly the orbit target settles onto the vehicle (1/s)
 const FOLLOW_RATE = 2;
+// Rear thrusters (local) and the wash they throw astern: they work even
+// holding station, harder when the vehicle is moving
+const THRUSTERS = [new THREE.Vector3(-0.72, -0.15, 0.95), new THREE.Vector3(0.72, -0.15, 0.95)];
+const WASH_SPEED = 2.5;
+const WASH_BASE_RATE = 18;
+const WASH_RATE_PER_SPEED = 40;
 
 const BEAM_VERT = /* glsl */ `
   attribute float aAlong; // 0 at the lamp → 1 at the beam's far end
@@ -139,6 +146,10 @@ export function RovOperation() {
       dir: new THREE.Vector3(),
       step: new THREE.Vector3(),
       quat: new THREE.Quaternion(),
+      prev: new THREE.Vector3(),
+      hasPrev: false,
+      wash: new THREE.Vector3(),
+      nozzle: new THREE.Vector3(),
       euler: new THREE.Euler(0, 0, 0, 'YXZ'),
       lampStrength: 0,
     }),
@@ -164,10 +175,14 @@ export function RovOperation() {
 
     if (!active) {
       setSeafloorLamp(scratch.pos, scratch.dir.set(0, -1, 0), 0);
+      scratch.hasPrev = false;
       return;
     }
 
     toVec(pose.position, scratch.pos);
+    const speed = scratch.hasPrev && delta > 0 ? scratch.pos.distanceTo(scratch.prev) / delta : 0;
+    scratch.prev.copy(scratch.pos);
+    scratch.hasPrev = true;
     group.position.copy(scratch.pos);
     group.rotation.set(0, pose.heading, 0);
     group.updateMatrixWorld();
@@ -185,6 +200,26 @@ export function RovOperation() {
     scratch.quat.setFromEuler(scratch.euler.set(-LAMP_PITCH, pose.heading, 0));
     scratch.dir.set(0, 0, -1).applyQuaternion(scratch.quat);
     setSeafloorLamp(scratch.lamp, scratch.dir, scratch.lampStrength);
+
+    // Thruster wash stirs the plankton astern (deep water only: StirredGlow
+    // fades sparks out above its band)
+    if (scratch.pos.y < 0) {
+      scratch.wash.set(0, 0, 1).applyQuaternion(group.quaternion).multiplyScalar(WASH_SPEED);
+      for (const [k, local] of THRUSTERS.entries()) {
+        const n = wakeSparks.quota(`rov${k}`, WASH_BASE_RATE + speed * WASH_RATE_PER_SPEED, delta);
+        for (let i = 0; i < n; i++) {
+          scratch.nozzle.copy(local).applyMatrix4(group.matrixWorld);
+          wakeSparks.spawn(
+            scratch.nozzle.x + (Math.random() - 0.5) * 0.3,
+            scratch.nozzle.y + (Math.random() - 0.5) * 0.3,
+            scratch.nozzle.z + (Math.random() - 0.5) * 0.3,
+            scratch.wash.x * (0.6 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.8,
+            scratch.wash.y + (Math.random() - 0.5) * 0.8,
+            scratch.wash.z * (0.6 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.8,
+          );
+        }
+      }
+    }
 
     // Follow: ease the orbit target onto the vehicle, carrying the camera
     const { isTransitioning } = useSceneStore.getState();
