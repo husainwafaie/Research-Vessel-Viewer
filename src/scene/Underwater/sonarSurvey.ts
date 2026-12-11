@@ -1,3 +1,4 @@
+import type { CameraTarget } from '@domain/types';
 import { FLOOR_Y, TERRAIN_MAX } from './seafloorHeight';
 import { DEPTH_SCALE } from './depthScale';
 
@@ -17,6 +18,14 @@ import { DEPTH_SCALE } from './depthScale';
 
 /** Transducer: flush with the keel, amidships (world units). */
 export const SONAR_ORIGIN = { x: 0, y: -4.5, z: -6 } as const;
+
+/** Where a survey flies the camera: level with mid-water beside the hull,
+ *  keel above, swath below, the line running toward the bow. Other scenery
+ *  (the jellyfish blooms) keeps out of this line of sight. */
+export const SURVEY_CAMERA: CameraTarget = {
+  position: [36, -22, 30],
+  target: [0, -28, -14],
+};
 
 /** Fan half-angle either side of straight down: a 130° swath. */
 export const SWATH_HALF_ANGLE = (65 * Math.PI) / 180;
@@ -53,7 +62,14 @@ export interface SonarFrame {
   echo: number;
 }
 
-const IDLE: SonarFrame = { active: false, front: LINE_START_Z, pinging: false, coverage: 0, pulse: -1, echo: 0 };
+const IDLE: SonarFrame = {
+  active: false,
+  front: LINE_START_Z,
+  pinging: false,
+  coverage: 0,
+  pulse: -1,
+  echo: 0,
+};
 
 const smooth = (x: number): number => x * x * (3 - 2 * x);
 
@@ -72,7 +88,8 @@ export function sonarFrameAt(elapsed: number): SonarFrame {
 
   const sincePing = (elapsed - LEAD_IN) % PING_PERIOD;
   const pulse = pinging && sincePing < PULSE_TRAVEL ? sincePing / PULSE_TRAVEL : -1;
-  const echo = pinging && sincePing >= PULSE_TRAVEL ? Math.exp(-(sincePing - PULSE_TRAVEL) * 12) : 0;
+  const echo =
+    pinging && sincePing >= PULSE_TRAVEL ? Math.exp(-(sincePing - PULSE_TRAVEL) * 12) : 0;
 
   return { active: true, front, pinging, coverage, pulse, echo };
 }

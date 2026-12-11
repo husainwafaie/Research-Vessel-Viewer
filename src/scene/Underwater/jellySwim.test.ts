@@ -4,6 +4,8 @@ import {
   BAND_BOTTOM,
   BAND_TOP,
   CONTRACT,
+  KEEP_CLEAR_JELLY,
+  distanceToSurveySight,
   bobAt,
   contractionAt,
   jellyPositionAt,
@@ -21,7 +23,8 @@ describe('contractionAt', () => {
   });
 
   it('repeats every cycle', () => {
-    for (const u of [0.1, 0.4, 0.8]) expect(contractionAt(u + 3)).toBeCloseTo(contractionAt(u));
+    for (const u of [0.1, 0.4, 0.8])
+      expect(contractionAt(u + 3)).toBeCloseTo(contractionAt(u));
   });
 });
 
@@ -66,6 +69,16 @@ describe('layoutJellies', () => {
     expect(jellies.length).toBeGreaterThan(40);
   });
 
+  it("keeps every jelly out of the survey camera's line of sight", () => {
+    for (const j of jellies) {
+      for (const t of [0, 5, 60]) {
+        const [x, y, z] = jellyPositionAt(j, t);
+        // Wander moves a jelly at most ~2 units off its rest position
+        expect(distanceToSurveySight(x, y, z)).toBeGreaterThan(KEEP_CLEAR_JELLY - 2.5);
+      }
+    }
+  });
+
   it('keeps every jelly in mid-water and clear of the hull, at any time', () => {
     for (const j of jellies) {
       for (const t of [0, 1.3, 7.7, 42, 300]) {
@@ -73,7 +86,8 @@ describe('layoutJellies', () => {
         expect(y).toBeLessThan(BAND_TOP);
         expect(y).toBeGreaterThan(BAND_BOTTOM);
         const clearOfHull =
-          Math.abs(x) > HULL_WATERPLANE.halfBeam || Math.abs(z) > HULL_WATERPLANE.halfLength;
+          Math.abs(x) > HULL_WATERPLANE.halfBeam ||
+          Math.abs(z) > HULL_WATERPLANE.halfLength;
         expect(clearOfHull).toBe(true);
       }
     }

@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { operationElapsed, useOperationStore } from '@store/operation.store';
 import { useSceneStore } from '@store/scene.store';
-import type { CameraTarget } from '@domain/types';
 import { TERRAIN_GLSL, FLOOR_Y } from './seafloorHeight';
 import {
   FAN_RANGE,
@@ -12,6 +11,7 @@ import {
   SWATH_HALF_ANGLE,
   sonarFrameAt,
   writeSonarUniforms,
+  SURVEY_CAMERA,
 } from './sonarSurvey';
 
 /**
@@ -27,10 +27,6 @@ import {
  * The camera flies to a vantage beside the hull as the survey starts; the
  * operation ends itself when the timeline runs out.
  */
-
-// Level with mid-water beside the hull: keel above, swath below, the line
-// running toward the bow
-const SURVEY_CAMERA: CameraTarget = { position: [36, -22, 30], target: [0, -28, -14] };
 
 const FAN_VERT = /* glsl */ `
   varying vec2 vLocal;
@@ -97,7 +93,13 @@ export function MultibeamSurvey() {
 
   const geometry = useMemo(
     // Sector in the local XY plane centred on straight down (−Y)
-    () => new THREE.CircleGeometry(FAN_RANGE, 96, -Math.PI / 2 - SWATH_HALF_ANGLE, 2 * SWATH_HALF_ANGLE),
+    () =>
+      new THREE.CircleGeometry(
+        FAN_RANGE,
+        96,
+        -Math.PI / 2 - SWATH_HALF_ANGLE,
+        2 * SWATH_HALF_ANGLE,
+      ),
     [],
   );
   const material = useMemo(

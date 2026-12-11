@@ -6,7 +6,7 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 
 **Live demo: [research-vessel-viewer.vercel.app](https://research-vessel-viewer.vercel.app/)**
 
-![From the surface, down through the waterline and past the hull, to caustics rippling across the seafloor](docs/demo.webp)
+![From the surface down through the waterline, past a fish school drifting through jellyfish, to a hydrothermal vent streaming bubbles, the ROV's lamps and silt clouds on the bottom, and a multibeam survey painting the seafloor as a contoured chart](docs/demo.webp)
 
 | On the surface | At the waterline |
 |---|---|
