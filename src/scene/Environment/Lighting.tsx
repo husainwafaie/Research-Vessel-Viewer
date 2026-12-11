@@ -2,16 +2,10 @@ import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SUN_POSITION } from './sunConfig';
-import { FOG_GRADIENT_STOPS } from './directionalFog';
+import { DOWNWELLING_GAIN, UPWELLING_GAIN, WATER_LIGHT_INTENSITY } from './waterPalette';
 import { useSceneStore } from '@store/scene.store';
 
 const SUN_LIGHT_POSITION = SUN_POSITION.clone().multiplyScalar(400);
-
-// Same gradient the directional fog paints: light from straight overhead is
-// 2^stops brighter than the horizontal fog tone, from below 2^stops darker
-const DOWNWELLING_GAIN = 2 ** FOG_GRADIENT_STOPS;
-const UPWELLING_GAIN = 2 ** -FOG_GRADIENT_STOPS;
-const WATER_LIGHT_INTENSITY = 3;
 
 /**
  * WaterColumnLight — the underwater ambient light field.
