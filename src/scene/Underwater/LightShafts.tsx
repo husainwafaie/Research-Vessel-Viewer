@@ -8,7 +8,7 @@ import {
   SUN_ELEVATION_DEG,
   UNDERWATER_LIGHT_DIRECTION,
 } from '@scene/Environment/sunConfig';
-import { MAX_WAVE_CURVATURE, waveCurvature } from '@scene/Environment/oceanWaves';
+import { getSeaScales, MAX_WAVE_CURVATURE, waveCurvature } from '@scene/Environment/oceanWaves';
 
 /**
  * LightShafts — crepuscular rays ("god rays") under the surface.
@@ -71,7 +71,10 @@ function inHullShadow(x: number, z: number): boolean {
  */
 const FOCUS_GAIN = 1.8;
 function focusFactor(curvature: number): number {
-  return 0.6 * Math.max(0.15, 1 + FOCUS_GAIN * (curvature / MAX_WAVE_CURVATURE));
+  // Calm seas focus less, physically; rough ones are normalised back to the
+  // reference contrast rather than blowing the rays out
+  const norm = MAX_WAVE_CURVATURE * Math.max(1, getSeaScales().amplitude);
+  return 0.6 * Math.max(0.15, 1 + FOCUS_GAIN * (curvature / norm));
 }
 
 /** Peak sway, as horizontal shear per unit depth (≈ radians of tilt). */

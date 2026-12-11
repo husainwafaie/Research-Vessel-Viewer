@@ -2,7 +2,14 @@ import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 
-import { Ocean, VesselSky, SkyEnvironment, Lighting, Atmosphere } from './Environment';
+import {
+  Ocean,
+  VesselSky,
+  SkyEnvironment,
+  Lighting,
+  Atmosphere,
+  SeaStateDriver,
+} from './Environment';
 import { CameraController } from './Camera/CameraController';
 import { WaterlineBob } from './Camera/WaterlineBob';
 import { VesselModel } from './Vessel/VesselModel';
@@ -103,6 +110,9 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
     >
       {/* ── Atmosphere sets fog and background color first ── */}
       <Atmosphere />
+      {/* Eases the live sea toward the sea-state slider, ahead of every
+          frame callback that samples the waves */}
+      <SeaStateDriver />
 
       <Suspense fallback={null}>
         {/* Sky dome hidden underwater — the camera is below the skybox sphere

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
+import { DEFAULT_SEA_LEVEL } from '@scene/Environment/seaState';
 
 export type ActivePanel = 'component' | 'systems' | 'tour' | null;
 
@@ -50,6 +51,8 @@ interface UIState {
   quality: RenderQuality;
   /** Performance overlay (fps, frame time, draw calls); `?stats` opens it. */
   statsVisible: boolean;
+  /** Sea-state slider position, 0 (calm) – 1 (very rough); see seaState.ts. */
+  seaLevel: number;
 }
 
 interface UIActions {
@@ -62,6 +65,7 @@ interface UIActions {
   toggleAudioMuted: () => void;
   toggleQuality: () => void;
   toggleStats: () => void;
+  setSeaLevel: (level: number) => void;
 }
 
 // subscribeWithSelector: useUnderwaterAudio subscribes to audioMuted without
@@ -78,6 +82,7 @@ export const useUIStore = create<UIState & UIActions>()(
   quality: loadStoredQuality(),
   statsVisible:
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stats'),
+  seaLevel: DEFAULT_SEA_LEVEL,
 
   openPanel: (panel) => set({ activePanel: panel }),
 
@@ -105,5 +110,7 @@ export const useUIStore = create<UIState & UIActions>()(
     }),
 
   toggleStats: () => set((s) => ({ statsVisible: !s.statsVisible })),
+
+  setSeaLevel: (level) => set({ seaLevel: Math.min(1, Math.max(0, level)) }),
   })),
 );

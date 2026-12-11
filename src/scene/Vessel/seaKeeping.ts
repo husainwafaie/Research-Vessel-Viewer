@@ -9,8 +9,9 @@
  * its length, so it rides the long swell and ignores the chop.
  *
  * Quasi-static (no inertia or added mass), which is a fair model for a ship
- * this size in a moderate sea. Pure function of time: deterministic and
- * unit-testable, and in phase with the water by construction.
+ * this size in a moderate sea. A pure function of time and the live sea
+ * state: deterministic and unit-testable, and in phase with the water by
+ * construction.
  */
 import { waveHeight } from '../Environment/oceanWaves';
 
