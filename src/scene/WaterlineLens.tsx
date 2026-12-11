@@ -119,5 +119,7 @@ export function WaterlineLens() {
   const clock = useThree((s) => s.clock);
   const effect = useMemo(() => new WaterlineLensEffect(camera, clock), [camera, clock]);
   useEffect(() => () => effect.dispose(), [effect]);
-  return <primitive object={effect} dispose={null} />;
+  // No dispose={null}: R3F would assign it onto the effect, replacing
+  // Effect.dispose; primitives are never auto-disposed anyway
+  return <primitive object={effect} />;
 }
