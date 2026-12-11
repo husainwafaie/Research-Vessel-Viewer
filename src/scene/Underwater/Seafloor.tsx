@@ -3,8 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
-import { TERRAIN_GLSL } from './seafloorHeight';
+import { FLOOR_Y, TERRAIN_GLSL } from './seafloorHeight';
 import { SEAFLOOR_LIGHT_GLSL, seafloorLightUniforms, updateSeafloorLight } from './seafloorLight';
+import { SONAR_GLSL, sonarUniforms } from './sonarSurvey';
 import {
   DOWNWELLING_GAIN,
   UPWELLING_GAIN,
@@ -62,6 +63,8 @@ const FLOOR_FRAG = /* glsl */ `
   // Refracted sun + swell-focused caustics, shared with the rocks; brings
   // terrainHeight/terrainNoise along
   ${SEAFLOOR_LIGHT_GLSL}
+  // Bathymetry painted by a multibeam survey, when one is running
+  ${SONAR_GLSL}
 
   // Wind-driven sand ripples: long-crested marks ~1.6 units apart, their
   // crests bent by noise so they never look ruled
@@ -93,6 +96,10 @@ const FLOOR_FRAG = /* glsl */ `
     float occlusion = 0.55 + 0.45 * clamp(vHeight / 6.0, 0.0, 1.0);
 
     gl_FragColor = vec4(sand * (ambient + seafloorSunlight(n, vWorldPos)) * occlusion, 1.0);
+    // Exact terrain height, not the coarse mesh's interpolation, so the
+    // survey's contours run smooth
+    vec4 swath = sonarSwath(vec3(p.x, ${FLOOR_Y.toFixed(1)} + terrainHeight(p), p.y), n);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, swath.rgb, swath.a);
 
     #include <fog_fragment>
   }
@@ -121,7 +128,7 @@ export function Seafloor() {
       ]),
     });
     // Shared objects (not cloned by merge): updated once per frame below
-    Object.assign(m.uniforms, seafloorLightUniforms);
+    Object.assign(m.uniforms, seafloorLightUniforms, sonarUniforms);
     return m;
   }, []);
 
