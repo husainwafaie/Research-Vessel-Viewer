@@ -1,6 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import {
+  createWaveUniforms,
   DERIVED_WAVES,
+  getSeaScales,
+  REFERENCE_STEEPNESS,
+  seaScalesFor,
+  setSeaAmplitude,
+  writeWaveUniforms,
   GRAVITY,
   MAX_WAVE_CURVATURE,
   MAX_WAVE_HEIGHT,
@@ -110,5 +116,63 @@ describe('WAVES_GLSL', () => {
   it('defines the function the ocean shader calls', () => {
     expect(WAVES_GLSL).toContain('vec3 gerstnerDisplace(vec2 xz, float t, out vec3 normal)');
     expect(WAVES_GLSL).toContain('float gerstnerJacobian(vec2 xz, float t)');
+  });
+});
+
+describe('sea state scaling', () => {
+  afterEach(() => setSeaAmplitude(1));
+
+  const jacobians = () => {
+    const out: number[] = [];
+    for (let t = 0; t < 120; t += 7.3) {
+      for (let x = -200; x < 200; x += 6.1) {
+        for (let z = -200; z < 200; z += 7.3) out.push(waveJacobian(x, z, t));
+      }
+    }
+    return out;
+  };
+  const capShare = (js: number[]) => js.filter((j) => j < WHITECAP_ONSET).length / js.length;
+
+  it('scales heights and curvature linearly with amplitude', () => {
+    const h = waveHeight(12, -40, 3.3);
+    const c = waveCurvature(12, -40, 3.3);
+    setSeaAmplitude(2.5);
+    expect(waveHeight(12, -40, 3.3)).toBeCloseTo(2.5 * h, 12);
+    expect(waveCurvature(12, -40, 3.3)).toBeCloseTo(2.5 * c, 12);
+  });
+
+  it('caps chop below the folding limit however rough the sea', () => {
+    for (const amplitude of [0.3, 1, 1.5, 3, 10]) {
+      const { chop } = seaScalesFor(amplitude);
+      expect(chop).toBeLessThanOrEqual(amplitude);
+      expect(chop * REFERENCE_STEEPNESS).toBeLessThan(1);
+    }
+  });
+
+  it('never folds the surface in the roughest sea', () => {
+    setSeaAmplitude(3);
+    expect(jacobians().reduce((m, j) => Math.min(m, j), Infinity)).toBeGreaterThan(0);
+  });
+
+  it('has no whitecaps when calm and many more when rough', () => {
+    setSeaAmplitude(0.3);
+    expect(capShare(jacobians())).toBe(0);
+    setSeaAmplitude(1);
+    const moderate = capShare(jacobians());
+    setSeaAmplitude(3);
+    expect(capShare(jacobians())).toBeGreaterThan(3 * moderate);
+  });
+
+  it('mirrors the live state into shader uniforms', () => {
+    setSeaAmplitude(2);
+    const u = createWaveUniforms();
+    writeWaveUniforms(u);
+    expect(u.uWaveAmp.value).toBe(2);
+    expect(u.uWaveChop.value).toBe(getSeaScales().chop);
+  });
+
+  it('feeds the live state into the GLSL', () => {
+    expect(WAVES_GLSL).toContain('uniform float uWaveAmp;');
+    expect(WAVES_GLSL).toContain('uniform float uWaveChop;');
   });
 });

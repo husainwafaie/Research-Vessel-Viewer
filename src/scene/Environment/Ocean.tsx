@@ -5,8 +5,10 @@ import { Water } from 'three/examples/jsm/objects/Water.js';
 import * as THREE from 'three';
 import { SUN_DIRECTION } from './sunConfig';
 import {
+  createWaveUniforms,
   SWELL_NORMAL_GAIN,
   WAVES_GLSL,
+  writeWaveUniforms,
   WHITECAP_FULL,
   WHITECAP_ONSET,
 } from './oceanWaves';
@@ -218,7 +220,11 @@ function applyPatches(
   }
 }
 
-function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUniforms): void {
+function patchWaterShader(
+  material: THREE.ShaderMaterial,
+  lensUniforms: LensUniforms,
+  waveUniforms: ReturnType<typeof createWaveUniforms>,
+): void {
   applyPatches(material, 'fragmentShader', [
     ...PHYSICAL_PATCHES,
     ...FOAM_PATCHES,
@@ -231,7 +237,7 @@ function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUnif
     value: WHITECAP_RANGE[useUIStore.getState().quality].clone(),
   };
   material.uniforms.uHullPose = { value: new THREE.Vector3() };
-  Object.assign(material.uniforms, lensUniforms);
+  Object.assign(material.uniforms, lensUniforms, waveUniforms);
 }
 
 // Radial grid: dense near the vessel so Gerstner waves have vertices to
@@ -245,6 +251,7 @@ export function Ocean() {
   const waterRef = useRef<Water | null>(null);
   const { scene } = useThree();
   const lensUniforms = useRef(createLensUniforms()).current;
+  const waveUniforms = useRef(createWaveUniforms()).current;
   const lens = useRef(createLensState()).current;
   const waveTime = useRef(0);
 
@@ -267,7 +274,7 @@ export function Ocean() {
       fog: true,
     });
     // Before first render, so the patched source is what compiles
-    patchWaterShader(water.material as THREE.ShaderMaterial, lensUniforms);
+    patchWaterShader(water.material as THREE.ShaderMaterial, lensUniforms, waveUniforms);
 
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0;
@@ -291,7 +298,7 @@ export function Ocean() {
       scene.remove(water);
       water.geometry.dispose();
     };
-  }, [scene, waterNormals, lensUniforms, lens]);
+  }, [scene, waterNormals, lensUniforms, lens, waveUniforms]);
 
   // Only the grid and whitecap range follow later quality changes: rebuilding Water would
   // recompile its shader and reallocate its reflection target
@@ -320,6 +327,7 @@ export function Ocean() {
     // same waves in JS on this clock, so hull and water must agree exactly
     const t = clock.getElapsedTime();
     mat.uniforms['uWaveTime'].value = t;
+    writeWaveUniforms(waveUniforms);
     const pose = vesselMotionAt(t);
     (mat.uniforms['uHullPose'].value as THREE.Vector3).set(pose.heave, pose.pitch, pose.roll);
     waveTime.current = t;
