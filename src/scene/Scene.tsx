@@ -30,6 +30,7 @@ import { LightShafts } from './Underwater/LightShafts';
 import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
+import { WhalePasses } from './Underwater/WhalePasses';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
@@ -164,6 +165,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <SeafloorScatter />
       {/* Sea whips and sea pens swaying in the bottom current */}
       <CoralGarden />
+      {/* Now and then a humpback crosses the view, and sings */}
+      <WhalePasses />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}

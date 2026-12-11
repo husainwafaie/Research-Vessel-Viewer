@@ -19,13 +19,18 @@ export interface WhalePass {
   duration: number;
 }
 
-/** Cruise speed, world units/s (~5 m/s at the depth scale). */
-export const CRUISE_SPEED = 1.8;
+/** Cruise speed, world units/s (≈ m/s horizontally; a humpback cruises
+ *  at 2–5). */
+export const CRUISE_SPEED = 3.5;
 /** Closest approach to the camera, world units. */
-export const CLOSEST_MIN = 22;
-export const CLOSEST_MAX = 34;
-/** Each end of the line is this far either side of closest approach. */
-export const HALF_RUN = 46;
+export const CLOSEST_MIN = 26;
+export const CLOSEST_MAX = 40;
+/**
+ * Each end of the line is this far either side of closest approach: far
+ * enough that the exp² water fog (density 0.012 shallow … 0.02 deep) has
+ * the animal at under a tenth of its contrast where it appears and leaves.
+ */
+export const HALF_RUN = 130;
 /** Swimming depth band (world y): under the keel, over the garden. */
 export const SWIM_TOP = -14;
 export const SWIM_BOTTOM = FLOOR_CLAMP_Y + 8;
