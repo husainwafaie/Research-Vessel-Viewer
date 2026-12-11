@@ -23,7 +23,7 @@ const MASTER_LEVEL = 0.16; // overall loudness ceiling — ambience, not music
 class UnderwaterAudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private level = 0;        // 0–1 target set by depth/mode
+  private level = 0; // 0–1 target set by depth/mode
   private muted = false;
 
   /** Create and start the graph. Call from within a user gesture. */
@@ -125,89 +125,100 @@ class UnderwaterAudioEngine {
   private scheduleWhaleCall(): void {
     const delayMs = 25_000 + Math.random() * 25_000;
     setTimeout(() => {
-      const ctx = this.ctx;
-      // Only sing when audible — skip silently at the surface or when muted
-      if (ctx && this.master && !this.muted && this.level > 0.05) {
-        const t = ctx.currentTime;
-        const f0 = 90 + Math.random() * 50;   // fundamental, Hz
-        const dur = 3.5 + Math.random() * 2.5; // seconds
-
-        // Pitch contour sampled into a curve so every partial glides
-        // together: scoop up to f0 over the first ~18%, then fall to
-        // ~0.62·f0 with an accelerating (concave) descent
-        const N = 64;
-        const contour = new Float32Array(N);
-        for (let i = 0; i < N; i++) {
-          const u = i / (N - 1);
-          contour[i] =
-            u < 0.18
-              ? f0 * (0.85 + 0.15 * Math.sin((u / 0.18) * Math.PI * 0.5))
-              : f0 * (1.0 - 0.38 * Math.pow((u - 0.18) / 0.82, 1.4));
-        }
-
-        // Envelope: slow swell, gentle sustain decay, fade to silence
-        const env = ctx.createGain();
-        env.gain.setValueAtTime(0, t);
-        env.gain.linearRampToValueAtTime(0.3, t + dur * 0.25);
-        env.gain.linearRampToValueAtTime(0.2, t + dur * 0.7);
-        env.gain.linearRampToValueAtTime(0, t + dur);
-
-        // Muffled timbre — the water column eats everything bright
-        const lowpass = ctx.createBiquadFilter();
-        lowpass.type = 'lowpass';
-        lowpass.frequency.value = 500;
-        lowpass.connect(env);
-
-        // Shared vibrato: an audio-rate input on each frequency param sums
-        // with its value curve, warbling all partials in unison
-        const vibrato = ctx.createOscillator();
-        vibrato.frequency.value = 4 + Math.random() * 2;
-        const vibDepth = ctx.createGain();
-        vibDepth.gain.value = f0 * 0.012;
-        vibrato.connect(vibDepth);
-
-        // Three partials; slight inharmonicity keeps it vocal, not synth
-        const partials = [
-          { ratio: 1.0, gain: 1.0 },
-          { ratio: 2.003, gain: 0.4 },
-          { ratio: 3.01, gain: 0.15 },
-        ];
-        const nodes: AudioNode[] = [lowpass, env, vibrato, vibDepth];
-        for (const p of partials) {
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          const curve = new Float32Array(N);
-          for (let i = 0; i < N; i++) curve[i] = contour[i] * p.ratio;
-          osc.frequency.setValueCurveAtTime(curve, t, dur);
-          vibDepth.connect(osc.frequency);
-          const g = ctx.createGain();
-          g.gain.value = p.gain;
-          osc.connect(g).connect(lowpass);
-          osc.start(t);
-          osc.stop(t + dur + 0.1);
-          nodes.push(osc, g);
-        }
-        vibrato.start(t);
-        vibrato.stop(t + dur + 0.1);
-
-        // Feedback delay smears the call into the distance
-        const delay = ctx.createDelay(1.0);
-        delay.delayTime.value = 0.42;
-        const feedback = ctx.createGain();
-        feedback.gain.value = 0.3;
-        delay.connect(feedback).connect(delay);
-        env.connect(delay);
-        env.connect(this.master);
-        delay.connect(this.master);
-        nodes.push(delay, feedback);
-
-        // Let the delay tail ring out, then release the nodes
-        setTimeout(() => {
-          for (const node of nodes) node.disconnect();
-        }, (dur + 5) * 1000);
-      }
+      this.sing();
       this.scheduleWhaleCall();
     }, delayMs);
+  }
+
+  /**
+   * One whale call, now — also sung by a whale swimming past the camera,
+   * so the call you hear belongs to the animal you see. `nearness` (0…1)
+   * opens the low-pass: a close animal sounds less muffled.
+   */
+  sing(nearness = 0): void {
+    const ctx = this.ctx;
+    // Only sing when audible — skip silently at the surface or when muted
+    if (!ctx || !this.master || this.muted || this.level <= 0.05) return;
+    const t = ctx.currentTime;
+    const f0 = 90 + Math.random() * 50; // fundamental, Hz
+    const dur = 3.5 + Math.random() * 2.5; // seconds
+
+    // Pitch contour sampled into a curve so every partial glides
+    // together: scoop up to f0 over the first ~18%, then fall to
+    // ~0.62·f0 with an accelerating (concave) descent
+    const N = 64;
+    const contour = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1);
+      contour[i] =
+        u < 0.18
+          ? f0 * (0.85 + 0.15 * Math.sin((u / 0.18) * Math.PI * 0.5))
+          : f0 * (1.0 - 0.38 * Math.pow((u - 0.18) / 0.82, 1.4));
+    }
+
+    // Envelope: slow swell, gentle sustain decay, fade to silence
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.3, t + dur * 0.25);
+    env.gain.linearRampToValueAtTime(0.2, t + dur * 0.7);
+    env.gain.linearRampToValueAtTime(0, t + dur);
+
+    // Muffled timbre — the water column eats everything bright
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 500 + 700 * Math.min(Math.max(nearness, 0), 1);
+    lowpass.connect(env);
+
+    // Shared vibrato: an audio-rate input on each frequency param sums
+    // with its value curve, warbling all partials in unison
+    const vibrato = ctx.createOscillator();
+    vibrato.frequency.value = 4 + Math.random() * 2;
+    const vibDepth = ctx.createGain();
+    vibDepth.gain.value = f0 * 0.012;
+    vibrato.connect(vibDepth);
+
+    // Three partials; slight inharmonicity keeps it vocal, not synth
+    const partials = [
+      { ratio: 1.0, gain: 1.0 },
+      { ratio: 2.003, gain: 0.4 },
+      { ratio: 3.01, gain: 0.15 },
+    ];
+    const nodes: AudioNode[] = [lowpass, env, vibrato, vibDepth];
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      const curve = new Float32Array(N);
+      for (let i = 0; i < N; i++) curve[i] = contour[i] * p.ratio;
+      osc.frequency.setValueCurveAtTime(curve, t, dur);
+      vibDepth.connect(osc.frequency);
+      const g = ctx.createGain();
+      g.gain.value = p.gain;
+      osc.connect(g).connect(lowpass);
+      osc.start(t);
+      osc.stop(t + dur + 0.1);
+      nodes.push(osc, g);
+    }
+    vibrato.start(t);
+    vibrato.stop(t + dur + 0.1);
+
+    // Feedback delay smears the call into the distance
+    const delay = ctx.createDelay(1.0);
+    delay.delayTime.value = 0.42;
+    const feedback = ctx.createGain();
+    feedback.gain.value = 0.3;
+    delay.connect(feedback).connect(delay);
+    env.connect(delay);
+    env.connect(this.master);
+    delay.connect(this.master);
+    nodes.push(delay, feedback);
+
+    // Let the delay tail ring out, then release the nodes
+    setTimeout(
+      () => {
+        for (const node of nodes) node.disconnect();
+      },
+      (dur + 5) * 1000,
+    );
   }
 }
 
