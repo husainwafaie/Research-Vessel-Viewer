@@ -1,20 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { createOceanGeometry, DEFAULT_OCEAN_GRID, oceanRingRadii } from './oceanGeometry';
+import {
+  createOceanGeometry,
+  DEFAULT_OCEAN_GRID,
+  LOW_OCEAN_GRID,
+  oceanRingRadii,
+} from './oceanGeometry';
 import { WAVES } from './oceanWaves';
 
-describe('oceanRingRadii', () => {
-  const radii = oceanRingRadii();
+describe.each([
+  ['default', DEFAULT_OCEAN_GRID],
+  ['low quality', LOW_OCEAN_GRID],
+])('oceanRingRadii (%s grid)', (_, grid) => {
+  const radii = oceanRingRadii(grid);
 
   it('is strictly increasing and reaches the outer radius', () => {
     for (let i = 1; i < radii.length; i++) expect(radii[i]).toBeGreaterThan(radii[i - 1]);
-    expect(radii[radii.length - 1]).toBeCloseTo(DEFAULT_OCEAN_GRID.outerRadius, 3);
+    expect(radii[radii.length - 1]).toBeCloseTo(grid.outerRadius, 3);
   });
 
   it('resolves the shortest wave in the near field (≥ 4 samples per wavelength)', () => {
     const shortest = Math.min(...WAVES.map((w) => w.wavelength));
     const nearSpacings = radii
-      .filter((r) => r <= DEFAULT_OCEAN_GRID.nearRadius)
+      .filter((r) => r <= grid.nearRadius)
       .map((r, i, arr) => (i === 0 ? r : r - arr[i - 1]));
     expect(Math.max(...nearSpacings)).toBeLessThanOrEqual(shortest / 4);
   });
@@ -41,5 +49,10 @@ describe('createOceanGeometry', () => {
 
   it('stays within a desktop-friendly vertex budget', () => {
     expect(pos.count).toBeLessThan(60_000);
+  });
+
+  it('low quality uses under half the vertices', () => {
+    const low = createOceanGeometry(LOW_OCEAN_GRID);
+    expect(low.getAttribute('position').count).toBeLessThan(pos.count / 2);
   });
 });

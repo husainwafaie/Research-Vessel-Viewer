@@ -1,11 +1,16 @@
 import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useUIStore } from '@store/ui.store';
 import { useSceneStore } from '@store/scene.store';
 import { SUN_DIRECTION } from '@scene/Environment/sunConfig';
 import { FOG_GRADIENT_STOPS } from '@scene/Environment/directionalFog';
 import { SWELL_NORMAL_GAIN, WAVES_GLSL } from '@scene/Environment/oceanWaves';
-import { createOceanGeometry } from '@scene/Environment/oceanGeometry';
+import {
+  createOceanGeometry,
+  DEFAULT_OCEAN_GRID,
+  LOW_OCEAN_GRID,
+} from '@scene/Environment/oceanGeometry';
 
 /**
  * WaterSurface — the underside of the ocean surface, seen from below.
@@ -142,7 +147,11 @@ export function WaterSurface() {
   );
 
   // Shared with the Ocean: same grid, so the two surfaces coincide
-  const geometry = useMemo(() => createOceanGeometry(), []);
+  const quality = useUIStore((s) => s.quality);
+  const geometry = useMemo(
+    () => createOceanGeometry(quality === 'low' ? LOW_OCEAN_GRID : DEFAULT_OCEAN_GRID),
+    [quality],
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame(({ clock }) => {

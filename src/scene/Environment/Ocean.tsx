@@ -10,8 +10,14 @@ import {
   WHITECAP_FULL,
   WHITECAP_ONSET,
 } from './oceanWaves';
-import { createOceanGeometry } from './oceanGeometry';
+import {
+  createOceanGeometry,
+  DEFAULT_OCEAN_GRID,
+  LOW_OCEAN_GRID,
+  type OceanGridOptions,
+} from './oceanGeometry';
 import { useSceneStore } from '@store/scene.store';
+import { useUIStore, type RenderQuality } from '@store/ui.store';
 import { HULL_WATERPLANE_GLSL } from '@scene/Vessel/hullWaterplane';
 import { vesselMotionAt } from '@scene/Vessel/seaKeeping';
 import {
@@ -213,6 +219,12 @@ function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUnif
   Object.assign(material.uniforms, lensUniforms);
 }
 
+// Radial grid: dense near the vessel so Gerstner waves have vertices to
+// move, coarse toward the horizon
+function gridFor(quality: RenderQuality): OceanGridOptions {
+  return quality === 'low' ? LOW_OCEAN_GRID : DEFAULT_OCEAN_GRID;
+}
+
 export function Ocean() {
   const waterNormals = useTexture('/textures/waternormals.jpg');
   const waterRef = useRef<Water | null>(null);
@@ -225,9 +237,7 @@ export function Ocean() {
     waterNormals.wrapS = THREE.RepeatWrapping;
     waterNormals.wrapT = THREE.RepeatWrapping;
 
-    // Radial grid: dense near the vessel so Gerstner waves have vertices
-    // to move, coarse toward the horizon
-    const waterGeometry = createOceanGeometry();
+    const waterGeometry = createOceanGeometry(gridFor(useUIStore.getState().quality));
 
     const water = new Water(waterGeometry, {
       textureWidth: 512,
@@ -264,9 +274,26 @@ export function Ocean() {
 
     return () => {
       scene.remove(water);
-      waterGeometry.dispose();
+      water.geometry.dispose();
     };
   }, [scene, waterNormals, lensUniforms, lens]);
+
+  // Only the grid follows later quality changes: rebuilding Water would
+  // recompile its shader and reallocate its reflection target
+  useEffect(
+    () =>
+      useUIStore.subscribe(
+        (s) => s.quality,
+        (quality) => {
+          const water = waterRef.current;
+          if (!water) return;
+          const previous = water.geometry;
+          water.geometry = createOceanGeometry(gridFor(quality));
+          previous.dispose();
+        },
+      ),
+    [],
+  );
 
   useFrame(({ clock }, delta) => {
     if (!waterRef.current) return;
