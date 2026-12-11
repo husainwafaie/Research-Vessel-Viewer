@@ -29,6 +29,7 @@ import { CausticProjector } from './Underwater/CausticProjector';
 import { LightShafts } from './Underwater/LightShafts';
 import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
+import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { FishSchools } from './Underwater/FishSchools';
 import { Drifters } from './Underwater/Drifters';
 import { HullCaustics } from './Underwater/HullCaustics';
@@ -158,6 +159,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <Seafloor />
       {/* Instanced rocks and debris seated on the seafloor terrain */}
       <SeafloorScatter />
+      {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
+      <MultibeamSurvey />
       {/* Additive caustic light patterns projected downward from near-surface */}
       <CausticProjector />
       {/* Volumetric god-ray light shaft columns from the surface */}
