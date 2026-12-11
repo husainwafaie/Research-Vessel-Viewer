@@ -6,9 +6,13 @@ An interactive 3D explorer for a 90-metre oceanographic research vessel — expl
 
 **Live demo: [research-vessel-viewer.vercel.app](https://research-vessel-viewer.vercel.app/)**
 
-| On the surface | Beneath the hull |
+![From the surface, down through the waterline, to the hull seen from below](docs/demo.webp)
+
+| On the surface | At the waterline |
 |---|---|
-| ![The research vessel on a deep blue ocean, with foam at the waterline](public/og-image.jpg) | ![A school of fish passing the hull's silhouette under refracted god rays](docs/underwater.jpg) |
+| ![The research vessel riding a rolling swell, with whitecaps and spray at the bow](public/og-image.jpg) | ![A half-above, half-below view: the hull's red fading under water beneath a wavy meniscus](docs/waterline.jpg) |
+| **Beneath the hull** | **Looking up** |
+| ![A school of fish passing the hull's silhouette against Snell's window, under refracted god rays](docs/underwater.jpg) | ![The keel silhouetted against Snell's window, its edge bulging with the swell overhead](docs/snells-window.jpg) |
 
 *Real-time frames captured from the app — no pre-rendered or painted assets.*
 
@@ -111,6 +115,20 @@ npm run build      # production build (typecheck + Vite)
 ```
 
 CI runs lint, typecheck, tests, and build on every push ([workflow](.github/workflows/ci.yml)).
+
+### Re-recording the README media
+
+The stills and clip above are captured frame-exactly from the dev app with [`scripts/capture`](scripts/capture): `browser.js` takes over `requestAnimationFrame` and `performance.now` so virtual time advances exactly 1/fps per frame however slowly frames are saved, `server.mjs` writes them to disk, and `assemble.py` (Pillow) crops the stills and builds the looping WebP. With `npm run dev` and `node scripts/capture/server.mjs <outDir>` running:
+
+```js
+const cap = await import('/scripts/capture/browser.js');
+const { useSceneStore } = await import('/src/store/scene.store.ts');
+await cap.freeze();
+useSceneStore.getState().flyCamera({ position: [52, 10, 50], target: [0, 3, -2] });
+await cap.settle(6);
+await cap.save('hero.png', cap.grab());
+cap.thaw();
+```
 
 ### Testing philosophy
 
