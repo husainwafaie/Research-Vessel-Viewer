@@ -33,6 +33,7 @@ import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
 import { Drifters } from './Underwater/Drifters';
+import { StirredGlow } from './Underwater/StirredGlow';
 import { HullCaustics } from './Underwater/HullCaustics';
 import { CameraDrift } from './Underwater/CameraDrift';
 import { CameraDepthWatcher } from './Underwater/CameraDepthWatcher';
@@ -176,6 +177,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <FishSchools />
       {/* Bioluminescent plankton glow below ~25 m display depth */}
       <Drifters />
+      {/* Bioluminescence flashing where the camera and ROV stir the water */}
+      <StirredGlow />
       {/* Drives caustic shimmer on submerged hull materials (always mounted —
           strength eases to 0 above water) */}
       <HullCaustics />
