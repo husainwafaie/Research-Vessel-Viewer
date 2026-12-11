@@ -6,6 +6,7 @@ import { useUIStore } from '@store/ui.store';
 import { FLOOR_Y, TERRAIN_GLSL } from './seafloorHeight';
 import { SEAFLOOR_LIGHT_GLSL, seafloorLightUniforms, updateSeafloorLight } from './seafloorLight';
 import { SONAR_GLSL, sonarUniforms } from './sonarSurvey';
+import { VENT_MAT_GLSL } from './ventPlume';
 import {
   DOWNWELLING_GAIN,
   UPWELLING_GAIN,
@@ -65,6 +66,8 @@ const FLOOR_FRAG = /* glsl */ `
   ${SEAFLOOR_LIGHT_GLSL}
   // Bathymetry painted by a multibeam survey, when one is running
   ${SONAR_GLSL}
+  // Bacterial mat around the hydrothermal vent
+  ${VENT_MAT_GLSL}
 
   // Wind-driven sand ripples: long-crested marks ~1.6 units apart, their
   // crests bent by noise so they never look ruled
@@ -89,6 +92,8 @@ const FLOOR_FRAG = /* glsl */ `
     float grain = terrainNoise(p * 0.9) * 0.6 + terrainNoise(p * 3.1 + 11.0) * 0.4;
     vec3 sand = mix(vec3(0.34, 0.3, 0.22), vec3(0.56, 0.5, 0.38), grain);
     sand *= 0.9 + 0.1 * sin(ph);
+    vec4 mat = ventMat(p);
+    sand = mix(sand, mat.rgb, mat.a);
 
     vec3 ambient = mix(uGround, uSky, 0.5 + 0.5 * n.y) * 0.31831; // 1/π, as three's Lambert
 

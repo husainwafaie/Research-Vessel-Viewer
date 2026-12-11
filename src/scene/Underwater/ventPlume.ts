@@ -109,3 +109,34 @@ export function bubbleFade(age: number): number {
   return Math.min(age / 0.3, 1) * Math.max(0, 1 - age / BUBBLE_LIFE);
 }
 
+/** Bacterial mat around the vent: inner and (longest) outer radius. */
+export const MAT_INNER = 1.8;
+export const MAT_OUTER = 6.5;
+
+/**
+ * GLSL: `vec4 ventMat(vec2 p)` — the bacterial mat as a decal in the sand
+ * shader: rgb albedo, a coverage. Painted in the floor's own fragment
+ * shader rather than laid on as a mesh, so it follows the terrain exactly
+ * (the sand's coarse facets would bury a mesh in places) and takes the
+ * sand's lighting. Needs terrainNoise (TERRAIN_GLSL) in scope.
+ */
+export const VENT_MAT_GLSL = /* glsl */ `
+  vec4 ventMat(vec2 p) {
+    vec2 d = p - vec2(${VENT_X.toFixed(2)}, ${VENT_Z.toFixed(2)});
+    float r = length(d);
+    if (r > ${MAT_OUTER.toFixed(2)}) return vec4(0.0);
+    float a = atan(d.y, d.x);
+    // Ragged edge: lobes reaching out unevenly, broken by noise
+    float reach = 0.6 + 0.25 * sin(a * 3.0 + 1.3) * sin(a * 5.0) + 0.2 * terrainNoise(p * 0.9);
+    float u = (r - ${MAT_INNER.toFixed(2)}) / ${(MAT_OUTER - MAT_INNER).toFixed(2)};
+    float cover = 1.0 - smoothstep(reach * 0.65, reach, u);
+    // Patchy, not a solid sheet
+    cover *= smoothstep(0.25, 0.55, terrainNoise(p * 2.3 + 7.0) + 0.3 * (1.0 - u));
+    // Mostly white (sulphur-oxidising bacteria), in yellow patches: yellow
+    // reflects little of the blue-green light down here, so a yellow
+    // majority would read as a dark olive stain
+    float yellow = pow(max(0.0, sin(a * 5.0 + u * 9.0)), 3.0) * 0.6;
+    vec3 albedo = mix(vec3(0.86, 0.85, 0.8), vec3(0.78, 0.66, 0.26), yellow);
+    return vec4(albedo, clamp(cover, 0.0, 1.0) * 0.92);
+  }
+`;
