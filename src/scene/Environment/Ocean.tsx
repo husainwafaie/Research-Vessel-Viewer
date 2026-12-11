@@ -4,7 +4,12 @@ import { useTexture } from '@react-three/drei';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import * as THREE from 'three';
 import { SUN_DIRECTION } from './sunConfig';
-import { SWELL_NORMAL_GAIN, WAVES_GLSL } from './oceanWaves';
+import {
+  SWELL_NORMAL_GAIN,
+  WAVES_GLSL,
+  WHITECAP_FULL,
+  WHITECAP_ONSET,
+} from './oceanWaves';
 import { createOceanGeometry } from './oceanGeometry';
 import { useSceneStore } from '@store/scene.store';
 import { HULL_WATERPLANE_GLSL } from '@scene/Vessel/hullWaterplane';
@@ -111,6 +116,7 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
     `#include <logdepthbuf_pars_vertex>
     uniform float uWaveTime;
     varying vec3 vWaveNormal;
+    varying vec2 vRestXZ;
     ${WAVES_GLSL}`,
   ],
   [
@@ -120,6 +126,7 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
     vec3 waveNormal;
     vec3 waveOffset = gerstnerDisplace( restWorld.xz, uWaveTime, waveNormal );
     vWaveNormal = waveNormal;
+    vRestXZ = restWorld.xz;
     mirrorCoord = vec4( restWorld.xyz + waveOffset, 1.0 );`,
   ],
   // Project the displaced world position (Water used the rest position)
@@ -127,7 +134,15 @@ const WAVE_VERTEX_PATCHES: [string, string][] = [
 ];
 
 const WAVE_FRAGMENT_PATCHES: [string, string][] = [
-  ['varying vec4 worldPosition;', `varying vec4 worldPosition;\n  varying vec3 vWaveNormal;\n${LENS_GLSL}`],
+  [
+    'varying vec4 worldPosition;',
+    `varying vec4 worldPosition;
+  varying vec3 vWaveNormal;
+  varying vec2 vRestXZ;
+  uniform float uWaveTime;
+  ${WAVES_GLSL}
+  ${LENS_GLSL}`,
+  ],
   // Waterline lens: where the dome port is under water, the camera is
   // looking at the hull through water, not at the surface from above — cut
   // the surface away so the WaterlineLens effect sees what lies beneath
@@ -140,6 +155,32 @@ const WAVE_FRAGMENT_PATCHES: [string, string][] = [
     'vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 ) );',
     `vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5, 1.0, 1.5 )
       + vec3( vWaveNormal.x, 0.0, vWaveNormal.z ) * ${SWELL_NORMAL_GAIN.toFixed(2)} );`,
+  ],
+];
+
+/**
+ * Whitecaps out on the open sea: foam where the Gerstner crests pinch
+ * hardest (Jacobian of the horizontal displacement below WHITECAP_ONSET,
+ * see oceanWaves.ts), broken up by drifting noise. Evaluated per fragment
+ * at the REST position the vertex shader passes down, so caps sit exactly
+ * on the crests even where the far-field grid is coarse. They fade out by
+ * ~1.5 km, where 12 m waves are sub-pixel and would only shimmer.
+ */
+const WHITECAP_PATCHES: [string, string][] = [
+  [
+    'vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);',
+    /* glsl */ `vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);
+    float jac = gerstnerJacobian(vRestXZ, uWaveTime);
+    float cap = smoothstep(${WHITECAP_ONSET.toFixed(3)}, ${WHITECAP_FULL.toFixed(3)}, jac);
+    // Three octaves down to ~15 cm: real caps are lacy, not solid
+    vec2 cp = vRestXZ + vec2(uWaveTime * 0.3, -uWaveTime * 0.2);
+    float capTex = foamNoise(cp * 0.8) * 0.5
+                 + foamNoise(cp * 2.6 + 17.0) * 0.3
+                 + foamNoise(cp * 7.0 - 31.0) * 0.2;
+    cap *= smoothstep(0.42, 0.78, capTex);
+    // length(), not distance(): Water's main() declares a local \`distance\`
+    float capFade = 1.0 - smoothstep(300.0, 1500.0, length(worldPosition.xyz - cameraPosition));
+    outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), cap * 0.7 * capFade);`,
   ],
 ];
 
@@ -164,6 +205,7 @@ function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUnif
     ...PHYSICAL_PATCHES,
     ...FOAM_PATCHES,
     ...WAVE_FRAGMENT_PATCHES,
+    ...WHITECAP_PATCHES,
   ]);
   applyPatches(material, 'vertexShader', WAVE_VERTEX_PATCHES);
   material.uniforms.uWaveTime = { value: 0 };

@@ -8,6 +8,8 @@ import {
   WAVES_GLSL,
   waveCurvature,
   waveHeight,
+  waveJacobian,
+  WHITECAP_ONSET,
 } from './oceanWaves';
 
 describe('wave physics', () => {
@@ -72,6 +74,30 @@ describe('waveCurvature', () => {
   });
 });
 
+describe('waveJacobian', () => {
+  const samples: number[] = [];
+  for (let t = 0; t < 200; t += 7.3) {
+    for (let x = -300; x < 300; x += 6.1) {
+      for (let z = -300; z < 300; z += 7.3) samples.push(waveJacobian(x, z, t));
+    }
+  }
+
+  it('never folds the surface (J > 0 everywhere)', () => {
+    expect(samples.reduce((m, j) => Math.min(m, j), Infinity)).toBeGreaterThan(0);
+  });
+
+  it('is 1 on average — the surface stretches as much as it pinches', () => {
+    const mean = samples.reduce((s, j) => s + j, 0) / samples.length;
+    expect(mean).toBeCloseTo(1, 1);
+  });
+
+  it('puts a moderate-sea share of the surface past the whitecap onset (0.5–5%)', () => {
+    const share = samples.filter((j) => j < WHITECAP_ONSET).length / samples.length;
+    expect(share).toBeGreaterThan(0.005);
+    expect(share).toBeLessThan(0.05);
+  });
+});
+
 describe('WAVES_GLSL', () => {
   it('embeds every wave constant the JS mirror uses', () => {
     for (const w of DERIVED_WAVES) {
@@ -83,5 +109,6 @@ describe('WAVES_GLSL', () => {
 
   it('defines the function the ocean shader calls', () => {
     expect(WAVES_GLSL).toContain('vec3 gerstnerDisplace(vec2 xz, float t, out vec3 normal)');
+    expect(WAVES_GLSL).toContain('float gerstnerJacobian(vec2 xz, float t)');
   });
 });

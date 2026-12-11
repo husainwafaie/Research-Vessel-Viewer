@@ -100,6 +100,35 @@ export function waveCurvature(x: number, z: number, t: number): number {
   return c;
 }
 
+/**
+ * Jacobian determinant of the Gerstner horizontal displacement at rest
+ * point (x, z): how much a patch of surface is stretched (> 1) or pinched
+ * (< 1). Crests pinch, and where they pinch hardest the wave is close to
+ * breaking — that is where whitecaps form. Never ≤ 0 while Σ q·k·a ≤ 1
+ * (the surface would fold through itself).
+ */
+export function waveJacobian(x: number, z: number, t: number): number {
+  let jxx = 0;
+  let jzz = 0;
+  let jxz = 0;
+  for (const w of DERIVED_WAVES) {
+    const s = w.q * w.a * w.k * Math.sin(w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase);
+    jxx -= s * w.dx * w.dx;
+    jzz -= s * w.dz * w.dz;
+    jxz -= s * w.dx * w.dz;
+  }
+  return (1 + jxx) * (1 + jzz) - jxz * jxz;
+}
+
+/**
+ * Whitecap thresholds on the Jacobian: foam begins where crests pinch below
+ * ONSET (≈ the most compressed 2% of this sea) and is solid by FULL. Real
+ * moderate seas (Beaufort 4) show ~1–2% whitecap coverage; noise breakup in
+ * the shader thins the band further.
+ */
+export const WHITECAP_ONSET = 0.6;
+export const WHITECAP_FULL = 0.53;
+
 /** Peak |∇²h| — normalises curvature into a focusing factor. */
 export const MAX_WAVE_CURVATURE = DERIVED_WAVES.reduce((s, w) => s + w.k * w.k * w.a, 0);
 
@@ -127,5 +156,22 @@ ${DERIVED_WAVES.map(
 ).join('')}
     normal = normalize(n);
     return d;
+  }
+
+  // Jacobian of the horizontal displacement at rest point xz (see
+  // waveJacobian in oceanWaves.ts): < 1 where crests pinch
+  float gerstnerJacobian(vec2 xz, float t) {
+    float jxx = 0.0;
+    float jzz = 0.0;
+    float jxz = 0.0;
+    float s;
+${DERIVED_WAVES.map(
+  (w) => `
+    s = ${f(w.q * w.a * w.k)} * sin(${f(w.k)} * dot(vec2(${f(w.dx)}, ${f(w.dz)}), xz) - ${f(w.omega)} * t + ${f(w.phase)});
+    jxx -= s * ${f(w.dx * w.dx)};
+    jzz -= s * ${f(w.dz * w.dz)};
+    jxz -= s * ${f(w.dx * w.dz)};`,
+).join('')}
+    return (1.0 + jxx) * (1.0 + jzz) - jxz * jxz;
   }
 `;
