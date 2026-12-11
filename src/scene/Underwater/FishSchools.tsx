@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { mulberry32 } from '@lib/random';
+import { getSeaScales } from '@scene/Environment/oceanWaves';
 import { createFishGeometry } from './fishGeometry';
+import { schoolSink, schoolTightness } from './fishSeaResponse';
 
 /**
  * FishSchools — instanced fish swimming around the vessel at depth bands.
@@ -12,7 +14,8 @@ import { createFishGeometry } from './fishGeometry';
  * follow closed elliptical orbits around the hull; each fish holds a
  * persistent offset inside its school plus a two-sine wander, so the whole
  * system is a pure function of elapsed time — O(n), no neighbour queries,
- * no persisted animation state.
+ * no persisted animation state. The live sea state shifts it: rough water
+ * sends schools deeper and packs them tighter (fishSeaResponse.ts).
  *
  * Orientation: fish geometry has its head at local +Z (see fishGeometry.ts),
  * so a scratch Object3D dummy can aim each instance with lookAt(pos + vel),
@@ -347,6 +350,12 @@ function Species({ data }: { data: SpeciesData }) {
     // Drive the GPU tail-wag (uniforms exist once the shader has compiled)
     if (shaderUniforms.current) shaderUniforms.current.uTime.value = t;
 
+    // Weather overhead: rough seas send the band down and pack the school
+    // (fishSeaResponse.ts); the live amplitude is eased, so they drift
+    const amplitude = getSeaScales().amplitude;
+    const sink = schoolSink(cfg.yBand[1], amplitude);
+    const tight = schoolTightness(amplitude);
+
     for (let s = 0; s < schools.length; s++) {
       const sc = schools[s];
 
@@ -355,7 +364,7 @@ function Species({ data }: { data: SpeciesData }) {
       const theta = omega * t + sc.phase0;
       const cx = sc.ax * Math.cos(theta);
       const cz = sc.az * Math.sin(theta);
-      let cy = sc.midY + sc.bobAmp * Math.sin(sc.bobFreq * t + sc.phase0);
+      let cy = sc.midY - sink + sc.bobAmp * Math.sin(sc.bobFreq * t + sc.phase0);
 
       // Analytic orbit velocity (for heading)
       const vcx = -sc.ax * Math.sin(theta) * omega;
@@ -392,9 +401,9 @@ function Species({ data }: { data: SpeciesData }) {
         const wy = Math.sin(t * fy + py) * w * 0.4;
         const wz = Math.cos(t * fz + pz) * w;
 
-        let posX = cx + offsets[i3] + wx;
-        let posY = cy + offsets[i3 + 1] + wy;
-        let posZ = cz + offsets[i3 + 2] + wz;
+        let posX = cx + offsets[i3] * tight + wx;
+        let posY = cy + offsets[i3 + 1] * tight + wy;
+        let posZ = cz + offsets[i3 + 2] * tight + wz;
 
         // Scatter: displacement is a pure function of camera and fish
         // positions, so the school parts smoothly and re-forms with no
