@@ -116,6 +116,8 @@ describe('WAVES_GLSL', () => {
   it('defines the function the ocean shader calls', () => {
     expect(WAVES_GLSL).toContain('vec3 gerstnerDisplace(vec2 xz, float t, out vec3 normal)');
     expect(WAVES_GLSL).toContain('float gerstnerJacobian(vec2 xz, float t)');
+    expect(WAVES_GLSL).toContain('float gerstnerCurvature(vec2 xz, float t)');
+    for (const w of DERIVED_WAVES) expect(WAVES_GLSL).toContain((w.k * w.k * w.a).toFixed(6));
   });
 });
 
