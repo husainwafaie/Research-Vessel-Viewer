@@ -170,23 +170,35 @@ const WAVE_FRAGMENT_PATCHES: [string, string][] = [
  * see oceanWaves.ts), broken up by drifting noise. Evaluated per fragment
  * at the REST position the vertex shader passes down, so caps sit exactly
  * on the crests even where the far-field grid is coarse. They fade out by
- * ~1.5 km, where 12 m waves are sub-pixel and would only shimmer.
+ * ~1.5 km, where 12 m waves are sub-pixel and would only shimmer — sooner
+ * at low render quality — and fragments past the fade skip the work: most
+ * of the screen is distant sea.
  */
+const WHITECAP_RANGE = { high: new THREE.Vector2(300, 1500), low: new THREE.Vector2(150, 500) };
+
 const WHITECAP_PATCHES: [string, string][] = [
+  [
+    'uniform float uWaveTime;',
+    `uniform float uWaveTime;
+  uniform vec2 uWhitecapRange; // fade start, end (m from camera)`,
+  ],
   [
     'vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);',
     /* glsl */ `vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);
-    float jac = gerstnerJacobian(vRestXZ, uWaveTime);
-    float cap = smoothstep(${WHITECAP_ONSET.toFixed(3)}, ${WHITECAP_FULL.toFixed(3)}, jac);
-    // Three octaves down to ~15 cm: real caps are lacy, not solid
-    vec2 cp = vRestXZ + vec2(uWaveTime * 0.3, -uWaveTime * 0.2);
-    float capTex = foamNoise(cp * 0.8) * 0.5
-                 + foamNoise(cp * 2.6 + 17.0) * 0.3
-                 + foamNoise(cp * 7.0 - 31.0) * 0.2;
-    cap *= smoothstep(0.42, 0.78, capTex);
     // length(), not distance(): Water's main() declares a local \`distance\`
-    float capFade = 1.0 - smoothstep(300.0, 1500.0, length(worldPosition.xyz - cameraPosition));
-    outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), cap * 0.7 * capFade);`,
+    float capDist = length(worldPosition.xyz - cameraPosition);
+    if (capDist < uWhitecapRange.y) {
+      float jac = gerstnerJacobian(vRestXZ, uWaveTime);
+      float cap = smoothstep(${WHITECAP_ONSET.toFixed(3)}, ${WHITECAP_FULL.toFixed(3)}, jac);
+      // Three octaves down to ~15 cm: real caps are lacy, not solid
+      vec2 cp = vRestXZ + vec2(uWaveTime * 0.3, -uWaveTime * 0.2);
+      float capTex = foamNoise(cp * 0.8) * 0.5
+                   + foamNoise(cp * 2.6 + 17.0) * 0.3
+                   + foamNoise(cp * 7.0 - 31.0) * 0.2;
+      cap *= smoothstep(0.42, 0.78, capTex);
+      float capFade = 1.0 - smoothstep(uWhitecapRange.x, uWhitecapRange.y, capDist);
+      outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), cap * 0.7 * capFade);
+    }`,
   ],
 ];
 
@@ -215,6 +227,9 @@ function patchWaterShader(material: THREE.ShaderMaterial, lensUniforms: LensUnif
   ]);
   applyPatches(material, 'vertexShader', WAVE_VERTEX_PATCHES);
   material.uniforms.uWaveTime = { value: 0 };
+  material.uniforms.uWhitecapRange = {
+    value: WHITECAP_RANGE[useUIStore.getState().quality].clone(),
+  };
   material.uniforms.uHullPose = { value: new THREE.Vector3() };
   Object.assign(material.uniforms, lensUniforms);
 }
@@ -278,7 +293,7 @@ export function Ocean() {
     };
   }, [scene, waterNormals, lensUniforms, lens]);
 
-  // Only the grid follows later quality changes: rebuilding Water would
+  // Only the grid and whitecap range follow later quality changes: rebuilding Water would
   // recompile its shader and reallocate its reflection target
   useEffect(
     () =>
@@ -290,6 +305,8 @@ export function Ocean() {
           const previous = water.geometry;
           water.geometry = createOceanGeometry(gridFor(quality));
           previous.dispose();
+          const mat = water.material as THREE.ShaderMaterial;
+          (mat.uniforms.uWhitecapRange.value as THREE.Vector2).copy(WHITECAP_RANGE[quality]);
         },
       ),
     [],
