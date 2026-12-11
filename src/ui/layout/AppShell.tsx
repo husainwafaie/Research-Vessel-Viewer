@@ -4,6 +4,7 @@ import { SystemsSidebar } from '@ui/panels/SystemsSidebar';
 import { TourPanel } from '@ui/panels/TourPanel';
 import { DepthGauge } from '@ui/panels/DepthGauge';
 import { PerfOverlay } from '@ui/panels/PerfOverlay';
+import { SeaStateControl } from '@ui/panels/SeaStateControl';
 import { useUIStore } from '@store/ui.store';
 import { useComponentFocus } from '@hooks/useComponentFocus';
 import { useKeyboardShortcuts } from '@hooks/useKeyboardShortcuts';
@@ -161,6 +162,9 @@ export function AppShell() {
           >
             FPS
           </button>
+
+          {/* Sea state: calm → very rough */}
+          <SeaStateControl />
 
           {/* Ambience mute — only meaningful while submerged, where audio
               plays (covers dive mode AND underwater tour steps) */}
