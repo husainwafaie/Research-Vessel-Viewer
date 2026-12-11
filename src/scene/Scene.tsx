@@ -32,6 +32,7 @@ import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
 import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
+import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
@@ -188,6 +189,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <Drifters />
       {/* Bioluminescence flashing where the camera and ROV stir the water */}
       <StirredGlow />
+      {/* Silt lifted off the bed by the ROV's wash and the camera */}
+      <SiltClouds />
       {/* Drives caustic shimmer on submerged hull materials (always mounted —
           strength eases to 0 above water) */}
       <HullCaustics />
