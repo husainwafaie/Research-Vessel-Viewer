@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Tour } from '@domain/types';
+import { useOperationStore } from './operation.store';
 
 interface TourState {
   activeTour: Tour | null;
@@ -24,13 +25,16 @@ export const useTourStore = create<TourState & TourActions>()((set, get) => ({
   isPlaying: false,
   isPaused: false,
 
-  startTour: (tour) =>
+  startTour: (tour) => {
+    // A tour takes the camera; a running operation would fight it
+    useOperationStore.getState().stopOperation();
     set({
       activeTour: tour,
       currentStepIndex: 0,
       isPlaying: true,
       isPaused: false,
-    }),
+    });
+  },
 
   nextStep: () => {
     const { activeTour, currentStepIndex } = get();

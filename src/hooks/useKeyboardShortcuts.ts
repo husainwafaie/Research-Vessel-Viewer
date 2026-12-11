@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
 import { useTourStore } from '@store/tour.store';
+import { useOperationStore } from '@store/operation.store';
 import { vessel } from '@data/vessel';
 
 /**
@@ -9,6 +10,7 @@ import { vessel } from '@data/vessel';
  *
  * Shortcuts:
  *   Escape        — tour active → exit tour
+ *                 — operation running → stop it
  *                 — panel open  → close panel + reset camera
  *   ArrowRight    — tour active → next step
  *   ArrowLeft     — tour active → previous step
@@ -54,6 +56,9 @@ export function useKeyboardShortcuts() {
           if (tourActive) {
             e.preventDefault();
             exitTour();
+          } else if (useOperationStore.getState().operation) {
+            e.preventDefault();
+            useOperationStore.getState().stopOperation();
           } else if (panelActive) {
             e.preventDefault();
             clearSelection();
