@@ -5,10 +5,11 @@ import { subscribeWithSelector } from 'zustand/middleware';
  * Operations the vessel can run on demand: each is a scripted sequence in
  * the scene, started from its component's panel. One runs at a time.
  */
-export type OperationId = 'sonar_sweep';
+export type OperationId = 'sonar_sweep' | 'rov_deploy';
 
 export const OPERATION_LABELS: Record<OperationId, string> = {
   sonar_sweep: 'Multibeam survey',
+  rov_deploy: 'ROV dive',
 };
 
 export function isOperationId(id: string): id is OperationId {

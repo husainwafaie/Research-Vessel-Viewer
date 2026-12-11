@@ -7,9 +7,11 @@ import {
   type OperationId,
 } from '@store/operation.store';
 import { surveyStatusAt, type SurveyStatus } from '@scene/Underwater/sonarSurvey';
+import { diveStatusAt } from '@scene/Underwater/rovDive';
 
 const STATUS: Record<OperationId, (elapsed: number) => SurveyStatus> = {
   sonar_sweep: surveyStatusAt,
+  rov_deploy: diveStatusAt,
 };
 
 /**

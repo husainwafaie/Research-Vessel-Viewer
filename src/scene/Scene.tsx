@@ -30,6 +30,7 @@ import { LightShafts } from './Underwater/LightShafts';
 import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
+import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
 import { Drifters } from './Underwater/Drifters';
 import { HullCaustics } from './Underwater/HullCaustics';
@@ -161,6 +162,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <SeafloorScatter />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
+      {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
+      <RovOperation />
       {/* Additive caustic light patterns projected downward from near-surface */}
       <CausticProjector />
       {/* Volumetric god-ray light shaft columns from the surface */}
