@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useSceneStore } from '@store/scene.store';
+import { DEPTH_SCALE } from './depthScale';
 
 /**
  * CameraDepthWatcher — auto-switches cameraMode based on camera Y position.
@@ -42,8 +43,6 @@ import { useSceneStore } from '@store/scene.store';
 const ENTER_Y = -1.5; // world Y at which we consider camera submerged
 const EXIT_Y  =  1.0; // world Y at which we consider camera surfaced
 
-/** Multiplier from world units to displayed metres — shared with DepthGauge. */
-export const DEPTH_SCALE = 2.8;
 
 export function CameraDepthWatcher() {
   useFrame(({ camera }) => {

@@ -4,6 +4,9 @@ import { useComponentFocus } from '@hooks/useComponentFocus';
 import { CATEGORY_CONFIG } from '@data/categoryConfig';
 import { getComponentById } from '@domain/selectors';
 import { vessel } from '@data/vessel';
+import { useSceneStore } from '@store/scene.store';
+import { useUIStore } from '@store/ui.store';
+import { isOperationId, useOperationStore, type OperationId } from '@store/operation.store';
 
 const PANEL_VARIANTS = {
   hidden: { x: 380, opacity: 0 },
@@ -31,8 +34,21 @@ const ITEM_VARIANTS = {
 export function ComponentPanel() {
   const { component, system, blur, focus } = useComponentFocus();
   const [descExpanded, setDescExpanded] = useState(false);
+  const startOperation = useOperationStore((s) => s.startOperation);
+  const clearSelection = useSceneStore((s) => s.clearSelection);
+  const closePanel = useUIStore((s) => s.closePanel);
 
   if (!component || !system) return null;
+
+  // Only actions the scene can actually run
+  const operations = component.animations.filter((a) => isOperationId(a.id));
+
+  function runOperation(id: OperationId) {
+    // Hand the camera to the operation: free mode, panel out of the way
+    clearSelection();
+    closePanel();
+    startOperation(id);
+  }
 
   const catCfg = CATEGORY_CONFIG[system.category];
   const relatedComponents = component.relatedComponentIds
@@ -91,6 +107,35 @@ export function ComponentPanel() {
             </svg>
           </button>
         </motion.div>
+
+        {/* ── Operations ───────────────────────────────────── */}
+        {operations.length > 0 && (
+          <motion.div
+            variants={ITEM_VARIANTS}
+            custom={1}
+            initial="hidden"
+            animate="visible"
+            className="glass rounded-xl p-4"
+          >
+            <div className="text-data text-ocean-400 text-xs uppercase tracking-widest mb-3">
+              Operations
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {operations.map((op) => (
+                <button
+                  key={op.id}
+                  onClick={() => runOperation(op.id as OperationId)}
+                  className="rounded-lg px-3 py-1.5 text-xs text-cyan-200 bg-cyan-400/10 border border-cyan-300/30 hover:bg-cyan-400/20 hover:text-white transition-colors flex items-center gap-1.5"
+                >
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden>
+                    <polygon points="3,1 11,6 3,11" fill="currentColor" />
+                  </svg>
+                  {op.label}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         {/* ── Long description ─────────────────────────────── */}
         <motion.div

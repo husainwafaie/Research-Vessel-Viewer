@@ -26,6 +26,13 @@ export const DETAIL_AMP = 1.2;
 /** Maximum terrain rise above FLOOR_Y (used for camera clamping). */
 export const TERRAIN_MAX = DUNE_AMP + DETAIL_AMP;
 
+/**
+ * Lowest the camera (and its orbit target) may go: just above the dune
+ * crests. The seafloor is front-side only, so passing through it would
+ * make the floor vanish.
+ */
+export const FLOOR_CLAMP_Y = FLOOR_Y + TERRAIN_MAX + 1.8;
+
 /** GLSL: hash + value noise + terrainHeight(worldXZ) — world-space input. */
 export const TERRAIN_GLSL = /* glsl */ `
   float terrainHash(vec2 p) {

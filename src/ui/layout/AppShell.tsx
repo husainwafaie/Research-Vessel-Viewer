@@ -5,6 +5,7 @@ import { TourPanel } from '@ui/panels/TourPanel';
 import { DepthGauge } from '@ui/panels/DepthGauge';
 import { PerfOverlay } from '@ui/panels/PerfOverlay';
 import { SeaStateControl } from '@ui/panels/SeaStateControl';
+import { OperationStatus } from '@ui/panels/OperationStatus';
 import { useUIStore } from '@store/ui.store';
 import { useComponentFocus } from '@hooks/useComponentFocus';
 import { useKeyboardShortcuts } from '@hooks/useKeyboardShortcuts';
@@ -266,6 +267,9 @@ export function AppShell() {
       {activePanel === 'component' && !isTourActive && (
         <ComponentPanel />
       )}
+
+      {/* ── Centre: running vessel operation (survey, dive) */}
+      <OperationStatus />
 
       {/* ── Bottom-centre: Tour panel (AnimatePresence handles mount/exit) */}
       <TourPanel />

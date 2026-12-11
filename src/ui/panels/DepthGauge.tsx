@@ -1,6 +1,6 @@
 import { useSceneStore } from '@store/scene.store';
-import { FLOOR_CLAMP_Y } from '@scene/Camera/CameraController';
-import { DEPTH_SCALE } from '@scene/Underwater/CameraDepthWatcher';
+import { FLOOR_CLAMP_Y } from '@scene/Underwater/seafloorHeight';
+import { DEPTH_SCALE } from '@scene/Underwater/depthScale';
 
 // Deepest reachable display depth — the camera clamps just above the dunes
 const MAX_DISPLAY_DEPTH = -FLOOR_CLAMP_Y * DEPTH_SCALE;

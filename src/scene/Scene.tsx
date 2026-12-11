@@ -29,8 +29,16 @@ import { CausticProjector } from './Underwater/CausticProjector';
 import { LightShafts } from './Underwater/LightShafts';
 import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
+import { CoralGarden } from './Underwater/CoralGarden';
+import { VentField } from './Underwater/VentField';
+import { WhalePasses } from './Underwater/WhalePasses';
+import { Jellyfish } from './Underwater/Jellyfish';
+import { SiltClouds } from './Underwater/SiltClouds';
+import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
+import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
 import { Drifters } from './Underwater/Drifters';
+import { StirredGlow } from './Underwater/StirredGlow';
 import { HullCaustics } from './Underwater/HullCaustics';
 import { CameraDrift } from './Underwater/CameraDrift';
 import { CameraDepthWatcher } from './Underwater/CameraDepthWatcher';
@@ -158,6 +166,18 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <Seafloor />
       {/* Instanced rocks and debris seated on the seafloor terrain */}
       <SeafloorScatter />
+      {/* Sea whips and sea pens swaying in the bottom current */}
+      <CoralGarden />
+      {/* A shallow hydrothermal vent: mound, bacterial mat, plume, gas */}
+      <VentField />
+      {/* Now and then a humpback crosses the view, and sings */}
+      <WhalePasses />
+      {/* Blooms of jet-swimming jellies in mid-water */}
+      <Jellyfish />
+      {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
+      <MultibeamSurvey />
+      {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
+      <RovOperation />
       {/* Additive caustic light patterns projected downward from near-surface */}
       <CausticProjector />
       {/* Volumetric god-ray light shaft columns from the surface */}
@@ -170,6 +190,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <FishSchools />
       {/* Bioluminescent plankton glow below ~25 m display depth */}
       <Drifters />
+      {/* Bioluminescence flashing where the camera and ROV stir the water */}
+      <StirredGlow />
+      {/* Silt lifted off the bed by the ROV's wash and the camera */}
+      <SiltClouds />
       {/* Drives caustic shimmer on submerged hull materials (always mounted —
           strength eases to 0 above water) */}
       <HullCaustics />

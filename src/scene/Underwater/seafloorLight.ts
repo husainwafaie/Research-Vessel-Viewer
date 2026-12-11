@@ -21,8 +21,13 @@ import { TERRAIN_GLSL } from './seafloorHeight';
  * brightens the god rays, so a passing swell sweeps light across the floor
  * and the sea-state slider reaches the bottom.
  *
- * One uniform set, updated once per frame by updateSeafloorLight(); each
- * material spreads the same uniform objects into its own uniforms.
+ * A vehicle's lamps can add to it too (seafloorLampLight): one spot cone,
+ * inverse-square with water absorption on top, so a pool of white light
+ * tracks a working ROV across the sand.
+ *
+ * One uniform set, updated once per frame by updateSeafloorLight() (and
+ * setSeafloorLamp() while a lamp is on); each material spreads the same
+ * uniform objects into its own uniforms.
  */
 
 // Sun reaching ~150 m of clear ocean: red long gone, blue-green left
@@ -36,8 +41,20 @@ export const seafloorLightUniforms = {
   uFloorSun: { value: FLOOR_SUN.clone() },
   uFloorLightDir: { value: UNDERWATER_LIGHT_DIRECTION.clone() },
   uFocusNorm: { value: MAX_WAVE_CURVATURE },
+  uLampPos: { value: new THREE.Vector3() },
+  uLampDir: { value: new THREE.Vector3(0, -1, 0) },
+  uLampOn: { value: 0 },
   ...waveUniforms,
 };
+
+/** Place the vehicle lamp (world space; dir normalised), or switch it off
+ *  with strength 0. Strength fades it rather than snapping. */
+export function setSeafloorLamp(position: THREE.Vector3, direction: THREE.Vector3, strength: number): void {
+  const u = seafloorLightUniforms;
+  u.uLampPos.value.copy(position);
+  u.uLampDir.value.copy(direction).normalize();
+  u.uLampOn.value = strength;
+}
 
 export function updateSeafloorLight(t: number): void {
   const u = seafloorLightUniforms;
@@ -60,6 +77,9 @@ export const SEAFLOOR_LIGHT_GLSL = /* glsl */ `
   uniform vec3  uFloorSun;
   uniform vec3  uFloorLightDir; // direction light travels, underwater
   uniform float uFocusNorm;     // curvature that doubles caustic brightness
+  uniform vec3  uLampPos;       // vehicle lamp, world space
+  uniform vec3  uLampDir;       // its beam axis (normalised)
+  uniform float uLampOn;        // 0 = off
 
   ${TERRAIN_GLSL}
   ${WAVES_GLSL}
@@ -111,4 +131,38 @@ export const SEAFLOOR_LIGHT_GLSL = /* glsl */ `
     float ndl = pow(max(dot(worldNormal, -uFloorLightDir), 0.0), 2.0);
     return uFloorSun * ndl * (0.55 + 1.05 * caustic);
   }
+
+  // Vehicle lamp: a soft-edged spot, warm white, inverse-square and
+  // absorbed by the water on the way
+  vec3 seafloorLampLight(vec3 worldNormal, vec3 worldPos) {
+    if (uLampOn <= 0.0) return vec3(0.0);
+    vec3 toPoint = worldPos - uLampPos;
+    float d = length(toPoint);
+    vec3 l = toPoint / d;
+    float cone = smoothstep(0.78, 0.94, dot(l, uLampDir));
+    float ndl = max(dot(worldNormal, -l), 0.0);
+    float falloff = 150.0 / (d * d + 6.0) * exp(-d * 0.05);
+    return vec3(1.0, 0.95, 0.85) * cone * ndl * falloff * uLampOn;
+  }
 `;
+
+/**
+ * Patch a standard material's fragment shader to add the seafloor light on
+ * top of its own lights, so things on the bottom (rocks, coral) sit in the
+ * same light as the sand. The caller's vertex patch must write world
+ * position to `varying vec3 vFloorWorld`. Declares `floorNormal` (world)
+ * for later chunks; `extraGlsl` is inserted with the declarations.
+ */
+export function litLikeSeafloor(fragmentShader: string, extraGlsl = ''): string {
+  return fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vFloorWorld;\n${SEAFLOOR_LIGHT_GLSL}\n${extraGlsl}`)
+    .replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+      // View-space normal back to world (row-vector multiply = transpose)
+      vec3 floorNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+      // Same albedo × irradiance form as the sand, so both match
+      reflectedLight.directDiffuse += diffuseColor.rgb *
+        (seafloorSunlight(floorNormal, vFloorWorld) + seafloorLampLight(floorNormal, vFloorWorld));`,
+    );
+}
