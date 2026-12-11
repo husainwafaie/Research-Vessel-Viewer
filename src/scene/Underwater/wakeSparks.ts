@@ -1,3 +1,5 @@
+import { EmitterQuota } from './emitterQuota';
+
 /**
  * wakeSparks — bioluminescence stirred up by motion.
  *
@@ -36,8 +38,7 @@ export class SparkPool {
   readonly brightness: Float32Array;
   private readonly velocities: Float32Array;
   private next = 0;
-  /** Fractional spawns carried between frames, per emitter key. */
-  private readonly carry = new Map<string, number>();
+  private readonly quotas = new EmitterQuota();
 
   constructor(capacity: number) {
     this.capacity = capacity;
@@ -56,16 +57,10 @@ export class SparkPool {
     this.ages[i] = 0;
   }
 
-  /**
-   * How many sparks an emitter should spawn this frame at `rate` per
-   * second, carrying the fraction so low rates still emit at the right
-   * average instead of rounding to zero every frame.
-   */
+  /** How many sparks emitter `key` should spawn this frame at `rate`
+   *  per second (see EmitterQuota). */
   quota(key: string, rate: number, dt: number): number {
-    const want = (this.carry.get(key) ?? 0) + Math.max(0, rate) * dt;
-    const n = Math.floor(want);
-    this.carry.set(key, want - n);
-    return n;
+    return this.quotas.take(key, rate, dt);
   }
 
   /** Age, move and re-brighten every spark. Drift slows as the water
@@ -97,7 +92,7 @@ export class SparkPool {
   clear(): void {
     this.ages.fill(SPARK_LIFETIME);
     this.brightness.fill(0);
-    this.carry.clear();
+    this.quotas.clear();
   }
 }
 
