@@ -113,7 +113,7 @@ CI runs lint, typecheck, tests, and build on every push ([workflow](.github/work
 
 ### Testing philosophy
 
-The suite targets the logic where regressions would be invisible until runtime: the GLSL/JS parity contracts (terrain and waves), wave physics (dispersion, the steepness limit, curvature and Jacobian against finite differences and coverage), the waterline lens geometry, the fog-chunk override's contract with three's shader library, Snell refraction (including total internal reflection), wave-riding motion (bounds, smoothness, tilt direction), store state machines (dive transitions, tour sequencing), the seeded PRNG that makes scene layout deterministic, and the fish geometry's conventions — the head must sit at +Z because `lookAt` aims +Z, and the tail must be forked.
+The suite targets the logic where regressions would be invisible until runtime: the GLSL/JS parity contracts (terrain and waves), wave physics (dispersion, the steepness limit, curvature against finite differences, whitecap coverage and no folding), the waterline lens geometry, the fog-chunk override's contract with three's shader library, Snell refraction (including total internal reflection), wave-riding motion (bounds, smoothness, tilt direction), store state machines (dive transitions, tour sequencing), the seeded PRNG that makes scene layout deterministic, and the fish geometry's conventions — the head must sit at +Z because `lookAt` aims +Z, and the tail must be forked.
 
 ## Credits
 
