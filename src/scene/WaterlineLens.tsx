@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react';
-import { useThree } from '@react-three/fiber';
-import { Effect, EffectAttribute } from 'postprocessing';
+import { useContext, useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { EffectComposerContext } from '@react-three/postprocessing';
+import { Effect, EffectAttribute, EffectPass } from 'postprocessing';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { SHALLOW_WATER_COLOR, SHALLOW_WATER_DENSITY } from '@scene/Environment/waterPalette';
@@ -26,7 +27,9 @@ import {
  * dark refracting film with a bright rim of light caught just above it.
  *
  * CONVOLUTION (it samples neighbours) puts it in its own pass; mounted
- * first, it reads the raw scene render and depth.
+ * first, it reads the raw scene render and depth. That pass is a full-screen
+ * copy even when the lens is idle, so it is switched off entirely whenever
+ * the camera is away from the surface — which is almost always.
  */
 const FRAGMENT = /* glsl */ `
   uniform mat4 uProjInv;
@@ -82,7 +85,7 @@ const FRAGMENT = /* glsl */ `
 `;
 
 class WaterlineLensEffect extends Effect {
-  private readonly lens: LensState = createLensState();
+  readonly lens: LensState = createLensState();
   private readonly lensUniforms: LensUniforms;
 
   constructor(
@@ -103,11 +106,16 @@ class WaterlineLensEffect extends Effect {
     this.lensUniforms = lensUniforms;
   }
 
-  override update(): void {
+  /** Recomputes the meniscus; returns whether the lens shows this frame. */
+  refresh(): boolean {
     // Same clock as the ocean shader, so both draw the same meniscus
-    const t = this.clock.elapsedTime;
     const { isSubmerged } = useSceneStore.getState();
-    computeLens(this.camera.position, t, isSubmerged, this.lens);
+    computeLens(this.camera.position, this.clock.elapsedTime, isSubmerged, this.lens);
+    return this.lens.active;
+  }
+
+  override update(): void {
+    const t = this.clock.elapsedTime;
     writeLensUniforms(this.lensUniforms, this.lens, t);
     this.uniforms.get('uProjInv')!.value.copy(this.camera.projectionMatrixInverse);
     this.uniforms.get('uCamWorld')!.value.copy(this.camera.matrixWorld);
@@ -119,6 +127,26 @@ export function WaterlineLens() {
   const clock = useThree((s) => s.clock);
   const effect = useMemo(() => new WaterlineLensEffect(camera, clock), [camera, clock]);
   useEffect(() => () => effect.dispose(), [effect]);
+
+  // The composer builds its passes in a layout effect, so look ours up lazily
+  // (and again if the composer rebuilds them)
+  const { composer } = useContext(EffectComposerContext);
+  const pass = useRef<EffectPass | null>(null);
+
+  // After the camera has settled (controls, drift, waterline bob) and before
+  // the composer renders at priority 1. A disabled pass is skipped outright:
+  // the next pass simply reads the untouched scene buffer.
+  useFrame(() => {
+    if (!pass.current || !composer.passes.includes(pass.current)) {
+      pass.current =
+        (composer.passes.find(
+          (p) => p instanceof EffectPass && (p as unknown as { effects: Effect[] }).effects.includes(effect),
+        ) as EffectPass | undefined) ?? null;
+    }
+    const active = effect.refresh();
+    if (pass.current) pass.current.enabled = active;
+  }, 0.5);
+
   // No dispose={null}: R3F would assign it onto the effect, replacing
   // Effect.dispose; primitives are never auto-disposed anyway
   return <primitive object={effect} />;
