@@ -13,6 +13,7 @@ import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
+import { PerfProbeGate } from './PerfProbe';
 import { PostProcessing } from './PostProcessing';
 import { MarineSnow } from './Underwater/MarineSnow';
 import { Bubbles } from './Underwater/Bubbles';
@@ -136,6 +137,9 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
 
       {/* Bridges Three.js load progress into the UI store for LoadingScreen */}
       <SceneReadyNotifier />
+
+      {/* Frame stats for the performance overlay — mounted only while shown */}
+      <PerfProbeGate />
 
       {/* ── Underwater effects (all self-gate on cameraMode) ─────────────── */}
       {/* Shimmering BackSide water-surface ceiling at y ≈ 0 */}

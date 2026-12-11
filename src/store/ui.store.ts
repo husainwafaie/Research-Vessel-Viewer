@@ -48,6 +48,8 @@ interface UIState {
    * whitecaps out to 500 m instead of 1.5 km.
    */
   quality: RenderQuality;
+  /** Performance overlay (fps, frame time, draw calls); `?stats` opens it. */
+  statsVisible: boolean;
 }
 
 interface UIActions {
@@ -59,6 +61,7 @@ interface UIActions {
   setLoadingProgress: (progress: number) => void;
   toggleAudioMuted: () => void;
   toggleQuality: () => void;
+  toggleStats: () => void;
 }
 
 // subscribeWithSelector: useUnderwaterAudio subscribes to audioMuted without
@@ -73,6 +76,8 @@ export const useUIStore = create<UIState & UIActions>()(
   loadingProgress: 0,
   audioMuted: false,
   quality: loadStoredQuality(),
+  statsVisible:
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stats'),
 
   openPanel: (panel) => set({ activePanel: panel }),
 
@@ -98,5 +103,7 @@ export const useUIStore = create<UIState & UIActions>()(
       }
       return { quality };
     }),
+
+  toggleStats: () => set((s) => ({ statsVisible: !s.statsVisible })),
   })),
 );

@@ -3,6 +3,7 @@ import { ComponentPanel } from '@ui/panels/ComponentPanel';
 import { SystemsSidebar } from '@ui/panels/SystemsSidebar';
 import { TourPanel } from '@ui/panels/TourPanel';
 import { DepthGauge } from '@ui/panels/DepthGauge';
+import { PerfOverlay } from '@ui/panels/PerfOverlay';
 import { useUIStore } from '@store/ui.store';
 import { useComponentFocus } from '@hooks/useComponentFocus';
 import { useKeyboardShortcuts } from '@hooks/useKeyboardShortcuts';
@@ -49,6 +50,8 @@ export function AppShell() {
   const toggleAudioMuted   = useUIStore((s) => s.toggleAudioMuted);
   const quality            = useUIStore((s) => s.quality);
   const toggleQuality      = useUIStore((s) => s.toggleQuality);
+  const statsVisible       = useUIStore((s) => s.statsVisible);
+  const toggleStats        = useUIStore((s) => s.toggleStats);
 
   const isTourActive = activeTour !== null;
   const isTouch      = useCoarsePointer();
@@ -144,6 +147,19 @@ export function AppShell() {
             title="Render quality"
           >
             {quality === 'high' ? 'HQ' : 'LQ'}
+          </button>
+
+          {/* Performance overlay toggle (also opened by ?stats) */}
+          <button
+            onClick={toggleStats}
+            className={`glass rounded-lg px-2.5 py-1.5 text-xs transition-colors text-data ${
+              statsVisible ? 'text-white' : 'text-ocean-400 hover:text-white'
+            }`}
+            aria-label={statsVisible ? 'Hide performance stats' : 'Show performance stats'}
+            aria-pressed={statsVisible}
+            title="Performance stats"
+          >
+            FPS
           </button>
 
           {/* Ambience mute — only meaningful while submerged, where audio
@@ -252,6 +268,7 @@ export function AppShell() {
 
       {/* ── Bottom-right: Depth gauge — visible in underwater mode only */}
       <DepthGauge />
+      <PerfOverlay />
 
       {/* ── Bottom: Controls hint + attribution ─────────────── */}
       <footer className="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2">
