@@ -31,6 +31,7 @@ import { Seafloor } from './Underwater/Seafloor';
 import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
 import { WhalePasses } from './Underwater/WhalePasses';
+import { Jellyfish } from './Underwater/Jellyfish';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
 import { FishSchools } from './Underwater/FishSchools';
@@ -167,6 +168,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <CoralGarden />
       {/* Now and then a humpback crosses the view, and sings */}
       <WhalePasses />
+      {/* Blooms of jet-swimming jellies in mid-water */}
+      <Jellyfish />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
