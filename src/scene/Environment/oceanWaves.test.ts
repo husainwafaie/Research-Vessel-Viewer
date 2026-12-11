@@ -2,9 +2,11 @@ import { describe, it, expect } from 'vitest';
 import {
   DERIVED_WAVES,
   GRAVITY,
+  MAX_WAVE_CURVATURE,
   MAX_WAVE_HEIGHT,
   WAVES,
   WAVES_GLSL,
+  waveCurvature,
   waveHeight,
 } from './oceanWaves';
 
@@ -45,6 +47,27 @@ describe('waveHeight', () => {
   it('is smooth in space (no jumps between nearby points)', () => {
     for (let x = -50; x < 50; x += 0.5) {
       expect(Math.abs(waveHeight(x + 0.5, 3, 7) - waveHeight(x, 3, 7))).toBeLessThan(0.1);
+    }
+  });
+});
+
+describe('waveCurvature', () => {
+  it('is the Laplacian of waveHeight (finite-difference check)', () => {
+    const e = 0.05;
+    for (const [x, z, t] of [[3, 7, 1], [-40, 12, 9], [25, -60, 33]]) {
+      const lap =
+        (waveHeight(x + e, z, t) + waveHeight(x - e, z, t) +
+          waveHeight(x, z + e, t) + waveHeight(x, z - e, t) -
+          4 * waveHeight(x, z, t)) / (e * e);
+      expect(waveCurvature(x, z, t)).toBeCloseTo(lap, 3);
+    }
+  });
+
+  it('is bounded by MAX_WAVE_CURVATURE', () => {
+    for (let t = 0; t < 60; t += 2.3) {
+      for (let x = -100; x <= 100; x += 17) {
+        expect(Math.abs(waveCurvature(x, 11, t))).toBeLessThanOrEqual(MAX_WAVE_CURVATURE + 1e-12);
+      }
     }
   });
 });

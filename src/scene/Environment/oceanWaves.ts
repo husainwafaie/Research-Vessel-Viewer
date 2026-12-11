@@ -86,6 +86,23 @@ export function waveHeight(x: number, z: number, t: number): number {
   return h;
 }
 
+/**
+ * Surface curvature ∇²h at (x, z), time t. Positive where the surface is
+ * concave from above (troughs) — a converging lens that focuses sunlight
+ * into the bright bands of underwater god rays; negative under crests,
+ * which spread it. Short waves dominate (each term scales with k²).
+ */
+export function waveCurvature(x: number, z: number, t: number): number {
+  let c = 0;
+  for (const w of DERIVED_WAVES) {
+    c -= w.k * w.k * w.a * Math.sin(w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase);
+  }
+  return c;
+}
+
+/** Peak |∇²h| — normalises curvature into a focusing factor. */
+export const MAX_WAVE_CURVATURE = DERIVED_WAVES.reduce((s, w) => s + w.k * w.k * w.a, 0);
+
 const f = (n: number) => n.toFixed(6);
 
 /**
