@@ -23,14 +23,15 @@ import { WaterlineLens } from './WaterlineLens';
  *   Bloom         — always on; lower threshold (0.70) catches emissive pulse
  *   Vignette       — always on; subtle edge darkening for cinematic feel
  *   DepthOfField   — mounted only in 'focused' mode
- *   WaterEffect    — mounted only underwater; UV-warp distortion that makes
- *                    the scene shimmer as if seen through moving water
+ *   ToneMapping    — ACES Filmic, after every HDR effect. The
+ *                    EffectComposer forces the renderer to NoToneMapping
+ *                    while mounted, so the Canvas `toneMapping` prop never
+ *                    applies — without this pass HDR values (sky, sun glint)
+ *                    clip straight to white. Exposure still comes from
+ *                    gl.toneMappingExposure.
+ *   WaterEffect    — mounted only underwater, last; UV-warp distortion that
+ *                    makes the scene shimmer as if seen through moving water
  *                    (factor 0.55: visible warp without nausea)
- *   ToneMapping    — ACES Filmic, LAST. The EffectComposer forces the
- *                    renderer to NoToneMapping while mounted, so the Canvas
- *                    `toneMapping` prop never applies — without this pass
- *                    HDR values (sky, sun glint) clip straight to white.
- *                    Exposure still comes from gl.toneMappingExposure.
  *
  * The two conditional effects are mounted rather than zeroed: idle, they
  * still cost a full-screen pass or four each frame (~10 ms together on an
@@ -68,12 +69,15 @@ export function PostProcessing() {
             circle-of-confusion, mask and bokeh passes every frame */}
         {isFocused && <DepthOfField focusDistance={0.008} focalLength={0.018} bokehScale={2.5} />}
 
-        {/* Mounted only underwater: it samples offset pixels, so it needs a
-            full-screen pass of its own, which at factor 0 would only copy */}
-        {isUnderwater && <WaterEffect factor={0.55} />}
-
-        {/* Must stay last: bloom and the other effects work in linear HDR */}
+        {/* After bloom and the rest: they work in linear HDR */}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+
+        {/* Mounted only underwater: it samples offset pixels, so it needs a
+            full-screen pass of its own, which at factor 0 would only copy.
+            Last, after tone mapping: a pure displacement reads the same
+            either side of it, and here tone mapping merges into the bloom
+            pass rather than needing a full-screen pass of its own */}
+        {isUnderwater && <WaterEffect factor={0.55} />}
       </Fragment>
     </EffectComposer>
   );
