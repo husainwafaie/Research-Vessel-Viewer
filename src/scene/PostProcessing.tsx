@@ -6,6 +6,7 @@ import {
   WaterEffect,
   ToneMapping,
 } from '@react-three/postprocessing';
+import { Fragment } from 'react';
 import { ToneMappingMode } from 'postprocessing';
 import { useSceneStore } from '@store/scene.store';
 import { WaterlineLens } from './WaterlineLens';
@@ -21,16 +22,21 @@ import { WaterlineLens } from './WaterlineLens';
  *                    a no-op elsewhere
  *   Bloom         — always on; lower threshold (0.70) catches emissive pulse
  *   Vignette       — always on; subtle edge darkening for cinematic feel
- *   DepthOfField   — active in 'focused' mode; bokehScale=0 prevents rebuild
- *   WaterEffect    — active underwater only; UV-warp distortion that makes
- *                    the scene shimmer as if seen through moving water.
- *                    factor=0 → disabled, factor=0.55 → moderate warp.
- *                    The built-in effect uses time + cos/sin on UV coords.
+ *   DepthOfField   — mounted only in 'focused' mode
+ *   WaterEffect    — mounted only underwater; UV-warp distortion that makes
+ *                    the scene shimmer as if seen through moving water
+ *                    (factor 0.55: visible warp without nausea)
  *   ToneMapping    — ACES Filmic, LAST. The EffectComposer forces the
  *                    renderer to NoToneMapping while mounted, so the Canvas
  *                    `toneMapping` prop never applies — without this pass
  *                    HDR values (sky, sun glint) clip straight to white.
  *                    Exposure still comes from gl.toneMappingExposure.
+ *
+ * The two conditional effects are mounted rather than zeroed: idle, they
+ * still cost a full-screen pass or four each frame (~10 ms together on an
+ * integrated GPU at 1600×900), against a one-off pass rebuild when focus or
+ * submersion changes (the chain remounts whole, to keep its order). Above
+ * water and unfocused, the rest merge into a single pass.
  */
 export function PostProcessing() {
   const isFocused    = useSceneStore((s) => s.cameraMode === 'focused');
@@ -38,35 +44,37 @@ export function PostProcessing() {
 
   return (
     <EffectComposer>
-      {/* First: samples the raw scene render (its own convolution pass) */}
-      <WaterlineLens />
+      {/* Keyed on the effect set: R3F appends a late-mounted effect to the
+          end of the chain (after tone mapping), so the whole chain remounts
+          instead, in this order */}
+      <Fragment key={`${isFocused}-${isUnderwater}`}>
+        {/* First: samples the raw scene render (its own convolution pass) */}
+        <WaterlineLens />
 
-      <Bloom
-        luminanceThreshold={isUnderwater ? 0.50 : 0.70}
-        luminanceSmoothing={0.85}
-        intensity={isUnderwater ? 0.90 : 0.55}
-        mipmapBlur
-      />
+        <Bloom
+          luminanceThreshold={isUnderwater ? 0.50 : 0.70}
+          luminanceSmoothing={0.85}
+          intensity={isUnderwater ? 0.90 : 0.55}
+          mipmapBlur
+        />
 
-      <Vignette
-        eskil={false}
-        offset={isUnderwater ? 0.20 : 0.38}
-        darkness={isUnderwater ? 0.88 : 0.68}
-      />
+        <Vignette
+          eskil={false}
+          offset={isUnderwater ? 0.20 : 0.38}
+          darkness={isUnderwater ? 0.88 : 0.68}
+        />
 
-      <DepthOfField
-        focusDistance={0.008}
-        focalLength={0.018}
-        bokehScale={isFocused ? 2.5 : 0}
-      />
+        {/* Mounted only while focused: even at bokehScale 0 it renders its
+            circle-of-confusion, mask and bokeh passes every frame */}
+        {isFocused && <DepthOfField focusDistance={0.008} focalLength={0.018} bokehScale={2.5} />}
 
-      {/* Screen-space water warp — factor=0 is a true no-op (amplitude=0),
-          so we always mount it and avoid pipeline rebuilds on mode switch.
-          factor=0.55 underwater → visible UV warp without nausea. */}
-      <WaterEffect factor={isUnderwater ? 0.55 : 0} />
+        {/* Mounted only underwater: it samples offset pixels, so it needs a
+            full-screen pass of its own, which at factor 0 would only copy */}
+        {isUnderwater && <WaterEffect factor={0.55} />}
 
-      {/* Must stay last: bloom and the other effects work in linear HDR */}
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        {/* Must stay last: bloom and the other effects work in linear HDR */}
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      </Fragment>
     </EffectComposer>
   );
 }
