@@ -112,9 +112,10 @@ A few of the most instructive fixes, found by verifying every change visually:
 ### Performance
 
 - A **performance overlay** (header `FPS` button, or `?stats` in the URL — handy on a phone) shows fps, mean and worst frame time, CPU time per frame, whole-frame draw calls and triangles (reflection, shadow, and post passes included — three's per-render counter reset is suspended while it probes), and the render resolution. It mounts its probe only while open
-- **60 fps** on a desktop integrated GPU; the later optics and lighting work showed no measurable frame-rate cost in before/after comparisons
-- Instancing keeps fish, rocks, and god rays at 5 draw calls total; schools beyond fog visibility skip their matrix updates entirely
-- An **HQ/LQ toggle** (persisted; touch devices start on LQ) trades detail for frame rate on weaker hardware: pixel ratio capped at 1.5× (~44% fewer pixels than 2× on a phone), ocean grid at 40% of the vertices (still ≥ 4 samples per shortest wave), halved particles and spray, coarser seafloor, and whitecaps drawn to 500 m instead of 1.5 km. Quality changes apply live — the ocean swaps only its geometry and a uniform, so its shader and reflection are never rebuilt
+- **Measured, not guessed**: before/after comparisons run production builds side by side through the scripted underwater tour, reading GPU time per frame from WebGL timer queries (`EXT_disjoint_timer_query_webgl2`) and costing features one at a time by hiding their objects. On an Intel UHD integrated GPU at a 2000×1125 drawing buffer the coral garden, jellyfish, silt and vent together add about 2 ms per frame at the deepest stop (~1.8 ms on average across the tour); the fog cutoff below then took the whole tour from 45.2 to 39.4 ms per frame, 4 ms under where it stood before that sea life was added
+- **Fog cutoff**: under FogExp2, past 0.2 % visibility the lit colour contributes less than one 8-bit step, so the seafloor draws plain fog there and skips its five terrain evaluations, noise and caustics. Most of the floor towards the horizon is past that line: about 5 ms per frame saved at the seafloor stop
+- Instancing keeps fish, rocks, and god rays at 5 draw calls total, the coral garden (~500 plants) at 2 and the jellyfish at 1; schools beyond fog visibility skip their matrix updates entirely
+- An **HQ/LQ toggle** (persisted; touch devices start on LQ) trades detail for frame rate on weaker hardware: pixel ratio capped at 1.5× (~44% fewer pixels than 2× on a phone), ocean grid at 40% of the vertices (still ≥ 4 samples per shortest wave), halved particles and spray, half the coral, jellies, silt and vent plume, coarser seafloor, and whitecaps drawn to 500 m instead of 1.5 km. Quality changes apply live — the ocean swaps only its geometry and a uniform, so its shader and reflection are never rebuilt
 - Effects that are usually idle cost nothing: the waterline lens's full-screen pass is disabled unless the camera is at the surface, and whitecap shading is skipped past its fade distance
 - Vendor code splits into cache-stable chunks (`three`, React, R3F, postprocessing) so app deploys don't invalidate the heavy dependencies
 
@@ -123,7 +124,7 @@ A few of the most instructive fixes, found by verifying every change visually:
 ```bash
 npm install
 npm run dev        # Vite dev server
-npm test           # Vitest — 160 tests: stores, shader contracts, physics helpers
+npm test           # Vitest — 163 tests: stores, shader contracts, physics helpers
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit (strict)
 npm run build      # production build (typecheck + Vite)
