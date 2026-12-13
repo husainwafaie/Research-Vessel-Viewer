@@ -26,10 +26,13 @@ import { vesselMotionAt } from './seaKeeping';
 
 export type Vec3 = [number, number, number];
 
-/** The helideck's centre, in the ship's frame (midship at the waterline). */
-export const DECK: Vec3 = [0, 10.36, -23.88];
+/** The helideck's centre, in the ship's frame (midship at the waterline):
+ *  the deck surface, as measured by a ray cast down onto the model. */
+export const DECK: Vec3 = [0, 10.0, -23.88];
+/** Model scale: a heavy-lift survey drone, ~2.2 m across the rotors. */
+export const DRONE_SCALE = 1.8;
 /** The skids stand this far below the drone's centre. */
-export const SKID_HEIGHT = 0.32;
+export const SKID_HEIGHT = 0.325 * DRONE_SCALE;
 /** Flying height: clear of the mast top (25.2), below the gulls (31+). */
 export const CRUISE_Y = 28;
 
