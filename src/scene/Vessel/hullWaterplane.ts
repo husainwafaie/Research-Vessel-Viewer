@@ -23,6 +23,13 @@ export interface OutlinePoint {
   nz: number;
 }
 
+/** Superellipse value of a point against the waterplane: 1 on the
+ *  waterline, below 1 inside the hull, above 1 outside it. */
+export function hullValue(x: number, z: number): number {
+  const { halfBeam: A, halfLength: B, exponent: P } = HULL_WATERPLANE;
+  return Math.pow(Math.abs(x / A), P) + Math.pow(Math.abs(z / B), P);
+}
+
 /** `count` points evenly spaced in parameter around the waterplane outline. */
 export function hullOutline(count: number): OutlinePoint[] {
   const { halfBeam: A, halfLength: B, exponent: P } = HULL_WATERPLANE;

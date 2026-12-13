@@ -21,6 +21,8 @@ import { HullSpray } from './Vessel/HullSpray';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
+import { FlyingFish } from './Wildlife/FlyingFish';
+import { Pelican } from './Wildlife/Pelican';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -36,6 +38,9 @@ import { CoralGarden } from './Underwater/CoralGarden';
 import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
+import { MantaRays } from './Underwater/MantaRays';
+import { SharkPatrol } from './Underwater/SharkPatrol';
+import { SeaTurtles } from './Underwater/SeaTurtles';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -148,6 +153,12 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Seabirds />
         {/* Now and then a humpback surfaces in view, blows and dives */}
         <SurfacingWhale />
+        {/* Schools of flying fish bursting out and gliding over the swell */}
+        <FlyingFish />
+        {/* A brown pelican now and then plunge-diving for fish */}
+        <Pelican />
+        {/* Green turtles cruising round the ship, surfacing to breathe */}
+        <SeaTurtles />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
@@ -183,6 +194,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <WhalePasses />
       {/* Blooms of jet-swimming jellies in mid-water */}
       <Jellyfish />
+      {/* Giant mantas wheeling round the ship, somersaulting now and then */}
+      <MantaRays />
+      {/* Oceanic whitetips circling in the deep water below them */}
+      <SharkPatrol />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
