@@ -1,4 +1,4 @@
-import { HULL_WATERPLANE } from '@scene/Vessel/hullWaterplane';
+import { HULL_WATERPLANE, hullValue } from '@scene/Vessel/hullWaterplane';
 
 /**
  * flyingFishFlight — a school of flying fish bursting out of the swell.
@@ -93,13 +93,6 @@ export interface FlightState {
   speed: number;
   /** Distance travelled since breaking the surface (negative in the rise). */
   distance: number;
-}
-
-/** Superellipse value of a point against the hull waterplane: 1 on the
- *  waterline, larger outside. */
-export function hullValue(x: number, z: number): number {
-  const { halfBeam: A, halfLength: B, exponent: P } = HULL_WATERPLANE;
-  return Math.pow(Math.abs(x / A), P) + Math.pow(Math.abs(z / B), P);
 }
 
 /** Push a point radially out from the ship until it clears the hull. */

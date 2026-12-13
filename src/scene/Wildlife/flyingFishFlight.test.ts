@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '@lib/random';
+import { hullValue } from '@scene/Vessel/hullWaterplane';
 import {
   BELOW_MAX,
   BELOW_MIN,
@@ -9,7 +10,6 @@ import {
   flightDuration,
   flightXZ,
   HULL_CLEARANCE,
-  hullValue,
   NEAR,
   pathClear,
   planBurst,
