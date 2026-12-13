@@ -47,8 +47,8 @@ const PLUNGE_BRAKE = 0.5;
 export const PLUNGE_ROLL = Math.PI * 0.5;
 
 /** The dive point sits this far (radians) below the view's centre. */
-export const BELOW_MIN = 0.05;
-export const BELOW_MAX = 0.22;
+export const BELOW_MIN = 0.12;
+export const BELOW_MAX = 0.3;
 export const NEAR = 30;
 export const FAR = 110;
 export const LEVEL_FAR = 70;
