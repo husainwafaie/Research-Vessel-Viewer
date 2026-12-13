@@ -19,6 +19,7 @@ import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
 import { DolphinPod } from './Wildlife/DolphinPod';
+import { Seabirds } from './Wildlife/Seabirds';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -142,6 +143,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <HullSpray />
         {/* A pod of dolphins circling the ship, leaping as they go */}
         <DolphinPod />
+        {/* Gulls kiting over the mast, albatrosses skimming the swell */}
+        <Seabirds />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
