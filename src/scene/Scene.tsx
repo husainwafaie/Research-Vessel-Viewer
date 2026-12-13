@@ -18,6 +18,7 @@ import { MeshHighlighter } from './Vessel/MeshHighlighter';
 import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
+import { SurveyDrone } from './Vessel/SurveyDrone';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
@@ -147,6 +148,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         </VesselMotion>
         {/* Spray where the swell slams into the hull (world space) */}
         <HullSpray />
+        {/* The survey drone flying photo runs off the helideck and back */}
+        <SurveyDrone />
         {/* A pod of dolphins circling the ship, leaping as they go */}
         <DolphinPod />
         {/* Gulls kiting over the mast, albatrosses skimming the swell */}
