@@ -24,7 +24,10 @@ const TIP = new THREE.Color('#eef0ec');
 
 const L = SHARK_LENGTH;
 
-function paint(g: THREE.BufferGeometry, colorAt: (p: THREE.Vector3, ny: number) => THREE.Color) {
+function paint(
+  g: THREE.BufferGeometry,
+  colorAt: (p: THREE.Vector3, ny: number) => THREE.Color,
+) {
   if (g.getAttribute('uv')) g.deleteAttribute('uv');
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
@@ -52,7 +55,9 @@ function verticalFin(shape: THREE.Shape): THREE.BufferGeometry {
 /** Paint a fin dark at the root and white over its outer `tip` fraction. */
 function finPaint(height: (p: THREE.Vector3) => number, span: number, tip = 0.28) {
   return (p: THREE.Vector3) =>
-    shade.copy(BACK).lerp(TIP, THREE.MathUtils.smoothstep(height(p) / span, 1 - tip, 1 - tip + 0.08));
+    shade
+      .copy(BACK)
+      .lerp(TIP, THREE.MathUtils.smoothstep(height(p) / span, 1 - tip, 1 - tip + 0.08));
 }
 
 /** Wind a flat, roughly horizontal fin so its face (and normal) points up:
@@ -100,7 +105,10 @@ export function sharkGeometry(): THREE.BufferGeometry {
   d1.quadraticCurveTo(L * 0.13, L * 0.05, L * 0.2, 0);
   d1.lineTo(0, 0);
   const dorsal = verticalFin(d1).translate(0, L * 0.085, -L * 0.1);
-  paint(dorsal, finPaint((p) => p.y - L * 0.085, L * 0.17));
+  paint(
+    dorsal,
+    finPaint((p) => p.y - L * 0.085, L * 0.17),
+  );
 
   // Second dorsal: small
   const d2 = new THREE.Shape();
@@ -119,7 +127,11 @@ export function sharkGeometry(): THREE.BufferGeometry {
   tl.quadraticCurveTo(L * 0.12, -L * 0.05, L * 0.1, -L * 0.09); // lower lobe
   tl.quadraticCurveTo(L * 0.05, -L * 0.03, 0, 0);
   const tail = verticalFin(tl).translate(0, 0, L / 2 - L * 0.04);
-  paint(tail, (p) => shade.copy(BACK).lerp(TIP, THREE.MathUtils.smoothstep(Math.abs(p.y) / (L * 0.17), 0.75, 0.85)));
+  paint(tail, (p) =>
+    shade
+      .copy(BACK)
+      .lerp(TIP, THREE.MathUtils.smoothstep(Math.abs(p.y) / (L * 0.17), 0.75, 0.85)),
+  );
 
   // Pectorals: long, broad paddles, angled down and back
   const pecs: THREE.BufferGeometry[] = [];
@@ -137,7 +149,10 @@ export function sharkGeometry(): THREE.BufferGeometry {
       .scale(side, 1, 1)
       .translate(side * L * 0.07, -L * 0.05, -L * 0.18);
     faceUp(g);
-    paint(g, finPaint((p) => Math.abs(p.x) - L * 0.07, span));
+    paint(
+      g,
+      finPaint((p) => Math.abs(p.x) - L * 0.07, span),
+    );
     pecs.push(g);
   }
 
@@ -155,7 +170,10 @@ export function sharkMaterial(): THREE.MeshStandardMaterial {
   });
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aSwim; // phase, strength')
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec2 aSwim; // phase, strength',
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>

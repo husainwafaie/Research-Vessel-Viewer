@@ -28,7 +28,10 @@ function Sharks({ count }: { count: number }) {
   const sharks = useMemo(() => createSharks(count), [count]);
   const geometry = useMemo(() => {
     const g = sharkGeometry();
-    g.setAttribute('aSwim', new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2));
+    g.setAttribute(
+      'aSwim',
+      new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2),
+    );
     return g;
   }, [count]);
   const material = useMemo(() => sharkMaterial(), []);
@@ -42,7 +45,10 @@ function Sharks({ count }: { count: number }) {
 
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const sim = useMemo(
-    () => ({ phase: Float32Array.from(sharks, (s) => s.phase * 4), dummy: new THREE.Object3D() }),
+    () => ({
+      phase: Float32Array.from(sharks, (s) => s.phase * 4),
+      dummy: new THREE.Object3D(),
+    }),
     [sharks],
   );
 
@@ -69,5 +75,11 @@ function Sharks({ count }: { count: number }) {
   });
 
   // Bounds are one shark's, not the patrol's: never cull
-  return <instancedMesh ref={meshRef} args={[geometry, material, count]} frustumCulled={false} />;
+  return (
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, material, count]}
+      frustumCulled={false}
+    />
+  );
 }
