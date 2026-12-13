@@ -42,6 +42,7 @@ import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
 import { SeaTurtles } from './Underwater/SeaTurtles';
+import { Octopus } from './Underwater/Octopus';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -201,6 +202,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
       <SharkPatrol />
+      {/* An octopus on the floor that inks and jets off if you get close */}
+      <Octopus />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
