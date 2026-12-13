@@ -39,6 +39,7 @@ import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
+import { SharkPatrol } from './Underwater/SharkPatrol';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -192,6 +193,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <Jellyfish />
       {/* Giant mantas wheeling round the ship, somersaulting now and then */}
       <MantaRays />
+      {/* Oceanic whitetips circling in the deep water below them */}
+      <SharkPatrol />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
