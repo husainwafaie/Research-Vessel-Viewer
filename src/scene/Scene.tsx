@@ -22,6 +22,7 @@ import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { FlyingFish } from './Wildlife/FlyingFish';
+import { Pelican } from './Wildlife/Pelican';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -152,6 +153,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <SurfacingWhale />
         {/* Schools of flying fish bursting out and gliding over the swell */}
         <FlyingFish />
+        {/* A brown pelican now and then plunge-diving for fish */}
+        <Pelican />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
