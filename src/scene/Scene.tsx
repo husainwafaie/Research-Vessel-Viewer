@@ -37,6 +37,7 @@ import { CoralGarden } from './Underwater/CoralGarden';
 import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
+import { MantaRays } from './Underwater/MantaRays';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -186,6 +187,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <WhalePasses />
       {/* Blooms of jet-swimming jellies in mid-water */}
       <Jellyfish />
+      {/* Giant mantas wheeling round the ship, somersaulting now and then */}
+      <MantaRays />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
