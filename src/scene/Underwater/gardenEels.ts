@@ -25,9 +25,10 @@ export const COLONY_RADIUS = 6;
 /** Burrows sit at least this far apart. */
 export const MIN_SPACING = 0.9;
 
-/** Length standing out of the burrow when fully up, metres. */
-export const HEIGHT_MIN = 0.55;
-export const HEIGHT_MAX = 0.85;
+/** Length standing out of the burrow when fully up, metres: a little
+ *  larger than life, so the colony reads from the tour camera. */
+export const HEIGHT_MIN = 0.8;
+export const HEIGHT_MAX = 1.2;
 
 /** Each eel ducks when the camera comes within its own radius. */
 export const SHY_MIN = 6;
