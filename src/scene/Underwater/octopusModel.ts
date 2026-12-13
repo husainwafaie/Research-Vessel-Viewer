@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { litLikeSeafloor, seafloorLightUniforms } from './seafloorLight';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
@@ -236,9 +237,12 @@ const SKIN_GLSL = /* glsl */ `
 export function octopusMaterial(uniforms: OctopusUniforms): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, seafloorLightUniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${ARM_GLSL}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vFloorWorld;\n${ARM_GLSL}`,
+      )
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
@@ -256,15 +260,15 @@ export function octopusMaterial(uniforms: OctopusUniforms): THREE.MeshStandardMa
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        if (aKind > 0.5 && aKind < 1.5) transformed = armPos;`,
+        if (aKind > 0.5 && aKind < 1.5) transformed = armPos;
+        // Lit by the same caustic sunlight as the sand it sits on
+        vFloorWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${SKIN_GLSL}`)
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
+    shader.fragmentShader = litLikeSeafloor(shader.fragmentShader, SKIN_GLSL).replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
         diffuseColor.rgb = octopusSkin();`,
-      );
+    );
   };
   m.customProgramCacheKey = () => 'octopus';
   return m;
