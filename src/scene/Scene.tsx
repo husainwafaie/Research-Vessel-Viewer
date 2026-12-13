@@ -40,6 +40,7 @@ import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
+import { SeaTurtles } from './Underwater/SeaTurtles';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -156,6 +157,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <FlyingFish />
         {/* A brown pelican now and then plunge-diving for fish */}
         <Pelican />
+        {/* Green turtles cruising round the ship, surfacing to breathe */}
+        <SeaTurtles />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
