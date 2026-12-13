@@ -24,6 +24,10 @@ export interface BirdSpec {
   /** Outer wing and tips. */
   tip: THREE.ColorRepresentation;
   beak: THREE.ColorRepresentation;
+  /** Bill length as a fraction of body length (default 0.14). */
+  beakLength?: number;
+  /** Bill thickness as a fraction of body length (default 0.025). */
+  beakWidth?: number;
 }
 
 /** Herring gull: white, pale grey mantle, black tips, yellow bill. */
@@ -37,6 +41,19 @@ export const GULL: BirdSpec = {
 };
 
 /** Black-browed albatross: white body, dark upperwing, pale bill. */
+/** Brown pelican: grey-brown body and wings, dark flight feathers, a long
+ *  bill over a deep pouch. */
+export const PELICAN: BirdSpec = {
+  span: 2.1,
+  length: 1.15,
+  body: '#8a7f72',
+  wing: '#5f5a54',
+  tip: '#2a2826',
+  beak: '#a08458',
+  beakLength: 0.34,
+  beakWidth: 0.04,
+};
+
 export const ALBATROSS: BirdSpec = {
   span: 2.3,
   length: 0.85,
@@ -111,9 +128,10 @@ export function birdGeometry(spec: BirdSpec): THREE.BufferGeometry {
   const head = new THREE.SphereGeometry(L * 0.075, 8, 6).translate(0, L * 0.03, -L * 0.5);
   colour(head, spec.body);
 
-  const beak = new THREE.ConeGeometry(L * 0.025, L * 0.14, 6)
+  const bill = spec.beakLength ?? 0.14;
+  const beak = new THREE.ConeGeometry(L * (spec.beakWidth ?? 0.025), L * bill, 6)
     .rotateX(-Math.PI / 2)
-    .translate(0, L * 0.02, -L * 0.62);
+    .translate(0, L * 0.02, -L * (0.55 + bill / 2));
   colour(beak, spec.beak);
 
   const tailShape = new THREE.Shape();
@@ -136,7 +154,11 @@ export function birdGeometry(spec: BirdSpec): THREE.BufferGeometry {
   return merged;
 }
 
-export function birdMaterial(spec: BirdSpec): THREE.MeshStandardMaterial {
+/**
+ * `foldable` adds a per-instance `aFold` (0 = wings out, 1 = folded): the
+ * wings sweep back along the body and narrow in, and stop beating.
+ */
+export function birdMaterial(spec: BirdSpec, foldable = false): THREE.MeshStandardMaterial {
   const half = (spec.span / 2).toFixed(3);
   const root = (spec.length * 0.08).toFixed(3);
   const m = new THREE.MeshStandardMaterial({
@@ -146,7 +168,12 @@ export function birdMaterial(spec: BirdSpec): THREE.MeshStandardMaterial {
   });
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aFlap; // wingbeat phase, strength')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        attribute vec2 aFlap; // wingbeat phase, strength
+        ${foldable ? 'attribute float aFold;' : ''}`,
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -159,8 +186,18 @@ export function birdMaterial(spec: BirdSpec): THREE.MeshStandardMaterial {
         // Glide: a gull's crank — inner wing up a little, hand drooping
         float glide = span * 0.12 - elbow * 0.35;
         float lift = span * beat * 0.55 + elbow * follow * 0.45;
-        transformed.y += ${half} * (mix(glide, lift, s));`,
+        transformed.y += ${half} * (mix(glide, lift, s));
+        ${
+          foldable
+            ? `// Folded: the beat dies away and the wing sweeps back along the flank
+        transformed.y *= mix(1.0, 0.1, step(0.001, span) * aFold);
+        float reach = max(abs(transformed.x) - ${root}, 0.0);
+        transformed.x -= sign(transformed.x) * reach * 0.82 * aFold;
+        transformed.z += reach * 0.95 * aFold;`
+            : ''
+        }`,
       );
   };
+  if (foldable) m.customProgramCacheKey = () => 'bird-foldable';
   return m;
 }
