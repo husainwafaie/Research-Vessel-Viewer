@@ -21,6 +21,7 @@ import { HullSpray } from './Vessel/HullSpray';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
+import { FlyingFish } from './Wildlife/FlyingFish';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -148,6 +149,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Seabirds />
         {/* Now and then a humpback surfaces in view, blows and dives */}
         <SurfacingWhale />
+        {/* Schools of flying fish bursting out and gliding over the swell */}
+        <FlyingFish />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
