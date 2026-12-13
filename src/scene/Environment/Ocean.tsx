@@ -104,10 +104,15 @@ const FOAM_PATCHES: [string, string][] = [
     float surge = clamp((worldPosition.y - hullWaterlineY(worldPosition.xz)) / 0.6, -1.0, 1.0);
     float foamBand = (1.0 - smoothstep(0.0, 3.5 + 4.5 * max(surge, 0.0), hullDist))
                    * (0.75 + 0.45 * surge);
-    vec2 fp = worldPosition.xz;
-    float foamTex = foamNoise(fp * 0.9 + vec2(time * 0.6, time * 0.4)) * 0.6
-                  + foamNoise(fp * 2.4 - vec2(time * 0.5, -time * 0.8)) * 0.4;
-    float foam = foamBand * smoothstep(0.45, 0.75, foamTex + foamBand * 0.3);
+    // The band is zero beyond a few metres of the hull — nearly every ocean
+    // fragment — and foam scales with it, so only the band pays for noise
+    float foam = 0.0;
+    if (foamBand > 0.0) {
+      vec2 fp = worldPosition.xz;
+      float foamTex = foamNoise(fp * 0.9 + vec2(time * 0.6, time * 0.4)) * 0.6
+                    + foamNoise(fp * 2.4 - vec2(time * 0.5, -time * 0.8)) * 0.4;
+      foam = foamBand * smoothstep(0.45, 0.75, foamTex + foamBand * 0.3);
+    }
     vec3 outgoingLight = mix(albedo, vec3(0.82, 0.88, 0.9), foam * 0.85);`,
   ],
 ];
@@ -192,14 +197,17 @@ const WHITECAP_PATCHES: [string, string][] = [
     if (capDist < uWhitecapRange.y) {
       float jac = gerstnerJacobian(vRestXZ, uWaveTime);
       float cap = smoothstep(${WHITECAP_ONSET.toFixed(3)}, ${WHITECAP_FULL.toFixed(3)}, jac);
-      // Three octaves down to ~15 cm: real caps are lacy, not solid
-      vec2 cp = vRestXZ + vec2(uWaveTime * 0.3, -uWaveTime * 0.2);
-      float capTex = foamNoise(cp * 0.8) * 0.5
-                   + foamNoise(cp * 2.6 + 17.0) * 0.3
-                   + foamNoise(cp * 7.0 - 31.0) * 0.2;
-      cap *= smoothstep(0.42, 0.78, capTex);
-      float capFade = 1.0 - smoothstep(uWhitecapRange.x, uWhitecapRange.y, capDist);
-      outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), cap * 0.7 * capFade);
+      // Only pinching crests carry a cap; the rest of the sea skips the noise
+      if (cap > 0.0) {
+        // Three octaves down to ~15 cm: real caps are lacy, not solid
+        vec2 cp = vRestXZ + vec2(uWaveTime * 0.3, -uWaveTime * 0.2);
+        float capTex = foamNoise(cp * 0.8) * 0.5
+                     + foamNoise(cp * 2.6 + 17.0) * 0.3
+                     + foamNoise(cp * 7.0 - 31.0) * 0.2;
+        cap *= smoothstep(0.42, 0.78, capTex);
+        float capFade = 1.0 - smoothstep(uWhitecapRange.x, uWhitecapRange.y, capDist);
+        outgoingLight = mix(outgoingLight, vec3(0.86, 0.9, 0.93), cap * 0.7 * capFade);
+      }
     }`,
   ],
 ];

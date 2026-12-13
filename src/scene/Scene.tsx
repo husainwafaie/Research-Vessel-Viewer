@@ -18,6 +18,9 @@ import { MeshHighlighter } from './Vessel/MeshHighlighter';
 import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
+import { DolphinPod } from './Wildlife/DolphinPod';
+import { Seabirds } from './Wildlife/Seabirds';
+import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -139,6 +142,12 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         </VesselMotion>
         {/* Spray where the swell slams into the hull (world space) */}
         <HullSpray />
+        {/* A pod of dolphins circling the ship, leaping as they go */}
+        <DolphinPod />
+        {/* Gulls kiting over the mast, albatrosses skimming the swell */}
+        <Seabirds />
+        {/* Now and then a humpback surfaces in view, blows and dives */}
+        <SurfacingWhale />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}

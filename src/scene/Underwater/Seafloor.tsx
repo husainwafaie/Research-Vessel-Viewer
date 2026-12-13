@@ -7,6 +7,7 @@ import { FLOOR_Y, TERRAIN_GLSL } from './seafloorHeight';
 import { SEAFLOOR_LIGHT_GLSL, seafloorLightUniforms, updateSeafloorLight } from './seafloorLight';
 import { SONAR_GLSL, sonarUniforms } from './sonarSurvey';
 import { VENT_MAT_GLSL } from './ventPlume';
+import { FOGGED_OUT_GLSL } from './fogCutoff';
 import {
   DOWNWELLING_GAIN,
   UPWELLING_GAIN,
@@ -60,6 +61,7 @@ const FLOOR_FRAG = /* glsl */ `
   varying float vHeight;
 
   #include <fog_pars_fragment>
+  ${FOGGED_OUT_GLSL}
 
   // Refracted sun + swell-focused caustics, shared with the rocks; brings
   // terrainHeight/terrainNoise along
@@ -77,6 +79,13 @@ const FLOOR_FRAG = /* glsl */ `
   }
 
   void main() {
+    // Towards the horizon the fog alone decides the colour: skip the five
+    // terrain evaluations, the noise and the caustics
+    if (foggedOut()) {
+      gl_FragColor = vec4(fogColor, 1.0);
+      return;
+    }
+
     vec2 p = vWorldPos.xz;
 
     // Analytic normal from the terrain height field, plus ripple relief
