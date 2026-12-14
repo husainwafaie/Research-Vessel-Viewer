@@ -19,6 +19,7 @@ import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
 import { SurveyDrone } from './Vessel/SurveyDrone';
+import { BalloonLauncher, WeatherBalloon } from './Vessel/Radiosonde';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
@@ -147,6 +148,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         {/* Hull and its hotspot markers heave, pitch, and roll as one body */}
         <VesselMotion>
           <VesselModel />
+          {/* Weather-balloon launcher on the aft deck */}
+          <BalloonLauncher />
           {/* Interactive hotspots for each vessel component */}
           {!isUnderwater && <ComponentHotspots />}
         </VesselMotion>
@@ -154,6 +157,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <HullSpray />
         {/* The survey drone flying photo runs off the helideck and back */}
         <SurveyDrone />
+        {/* Now and then it sends a weather balloon up */}
+        <WeatherBalloon />
         {/* A pod of dolphins circling the ship, leaping as they go */}
         <DolphinPod />
         {/* Gulls kiting over the mast, albatrosses skimming the swell */}
