@@ -21,10 +21,11 @@
 
 export type Vec3 = [number, number, number];
 
-/** Height of the cloud base the funnel hangs from, metres. */
-export const CLOUD_BASE = 360;
+/** Height of the cloud base the funnel hangs from, metres: low, so the
+ *  whole funnel fits in a view from the deck. */
+export const CLOUD_BASE = 260;
 /** Funnel radius at the cloud base and at the sea, at full strength. */
-export const TOP_RADIUS = 34;
+export const TOP_RADIUS = 28;
 export const FOOT_RADIUS = 7;
 
 export const FORM = 14;
