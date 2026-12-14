@@ -19,15 +19,15 @@ export type Vec3 = [number, number, number];
 
 /** The ball's home, in the view from the mid-water tour stop: clear of
  *  the hull's keep-out box (|x| < 12, |z| < 38, y > −7). */
-export const HOME: Vec3 = [8, -11, 44];
-export const BALL_RADIUS = 3.6;
+export const HOME: Vec3 = [18, -11, 48];
+export const BALL_RADIUS = 4.4;
 /** Sardine length (larger than life, so the ball reads from the tour). */
-export const SARDINE_LENGTH = 0.4;
+export const SARDINE_LENGTH = 0.55;
 /** Milling speed round the ball, m/s. */
 export const MILL_SPEED = 1.5;
 
 /** The sailfish's loop: half-width of the figure-eight, metres. */
-export const LOOP = 20;
+export const LOOP = 18;
 /** Seconds per figure-eight; two charges through the ball per lap. */
 export const LAP = 22;
 /** How hard the clock is warped: fast through the middle, slow at the ends. */
@@ -101,7 +101,9 @@ export function millAt(f: Sardine, t: number): FishPose {
   const w = f.speed / f.rho;
   const th = f.theta0 + w * t;
   const bob = 0.2 * Math.sin(th * 2 + f.phase);
-  const p = tilt([f.rho * Math.cos(th), f.h + bob, f.rho * Math.sin(th)], f.tx, f.tz);
+  // The ring is tilted about its own centre, which sits on the ball's axis
+  const ring = tilt([f.rho * Math.cos(th), bob, f.rho * Math.sin(th)], f.tx, f.tz);
+  const p: Vec3 = [ring[0], f.h + ring[1], ring[2]];
   // d/dt of the ring point (before the tilt), then tilted alike
   const v = tilt(
     [
