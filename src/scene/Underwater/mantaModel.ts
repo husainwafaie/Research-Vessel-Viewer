@@ -24,6 +24,8 @@ const CHEVRON = new THREE.Color('#7d868f');
 const BELLY = new THREE.Color('#e4e9ec');
 const MARGIN = new THREE.Color('#3a4048');
 const SPOT = new THREE.Color('#2a2f36');
+/** Fill light on down-facing surfaces (linear RGB, times surface colour). */
+const BELLY_FILL = [0.1, 0.17, 0.22];
 
 const H = MANTA_SPAN / 2;
 /** Chord at the midline. */
@@ -160,7 +162,8 @@ export function mantaMaterial(): THREE.MeshStandardMaterial {
         '#include <common>',
         `#include <common>
         attribute float aSpan;
-        attribute vec2 aFlap; // phase, strength`,
+        attribute vec2 aFlap; // phase, strength
+        varying float vBelly;`,
       )
       .replace(
         '#include <beginnormal_vertex>',
@@ -177,7 +180,25 @@ export function mantaMaterial(): THREE.MeshStandardMaterial {
         // tips sweeping furthest; the tips also trail a little
         float bend = pow(aSpan, 1.6) * aFlap.y;
         transformed.y += sin(aFlap.x - aSpan * 1.6) * bend * ${(H * 0.32).toFixed(3)};
-        transformed.z += cos(aFlap.x - aSpan * 1.6) * bend * ${(H * 0.05).toFixed(3)};`,
+        transformed.z += cos(aFlap.x - aSpan * 1.6) * bend * ${(H * 0.05).toFixed(3)};
+        // How much this surface faces the sea floor, in world space
+        mat3 toWorld = mat3(modelMatrix);
+        #ifdef USE_INSTANCING
+          toWorld *= mat3(instanceMatrix);
+        #endif
+        vBelly = clamp(-normalize(toWorld * objectNormal).y, 0.0, 1.0);`,
+      );
+    // Underwater almost nothing lights a surface from below, so the white
+    // belly rendered near-black. Real mantas show it clearly from beneath:
+    // light scattered back up through the water. A soft blue fill on
+    // down-facing surfaces stands in for that; it scales with the surface
+    // colour, so the dark back and margin stay dark.
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n        varying float vBelly;`)
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(${BELLY_FILL.map((v) => v.toFixed(3)).join(', ')}) * vBelly;`,
       );
   };
   m.customProgramCacheKey = () => 'manta';
