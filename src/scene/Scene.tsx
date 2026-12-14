@@ -26,6 +26,7 @@ import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
 import { Waterspout } from './Wildlife/Waterspout';
+import { RainSquall } from './Wildlife/RainSquall';
 import { Contrail } from './Wildlife/Contrail';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
@@ -175,6 +176,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Pelican />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
+        {/* Now and then a rain squall drifts across the horizon */}
+        <RainSquall />
         {/* Now and then an airliner crosses far off, drawing a contrail */}
         <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
