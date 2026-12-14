@@ -7,6 +7,8 @@ import {
   DUNE_AMP,
   DETAIL_FREQ,
   DETAIL_AMP,
+  FLOOR_CLAMP_Y,
+  floorProximity,
 } from './seafloorHeight';
 
 /**
@@ -66,5 +68,22 @@ describe('TERRAIN_GLSL', () => {
     expect(TERRAIN_GLSL).toContain('float terrainHash(vec2 p)');
     expect(TERRAIN_GLSL).toContain('float terrainNoise(vec2 p)');
     expect(TERRAIN_GLSL).toContain('float terrainHeight(vec2 worldXZ)');
+  });
+});
+
+describe('floorProximity', () => {
+  const rock: [number, number, number] = [0, -53, 0];
+
+  it('treats a camera at the floor clamp as level with things on the floor', () => {
+    expect(floorProximity([3, FLOOR_CLAMP_Y, 4], rock)).toBeCloseTo(5, 9);
+  });
+
+  it('counts height above the clamp', () => {
+    expect(floorProximity([0, FLOOR_CLAMP_Y + 6, 8], rock)).toBeCloseTo(10, 9);
+  });
+
+  it('is plain distance for points above the clamp', () => {
+    const p: [number, number, number] = [0, FLOOR_CLAMP_Y + 2, 0];
+    expect(floorProximity([0, FLOOR_CLAMP_Y + 5, 4], p)).toBeCloseTo(5, 9);
   });
 });

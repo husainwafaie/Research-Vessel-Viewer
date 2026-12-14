@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
+import { floorProximity } from './seafloorHeight';
 import {
   CURRENT_HEADING,
   layoutColony,
@@ -108,7 +109,7 @@ function Colony({ count }: { count: number }) {
     const a = attr.array as Float32Array;
     const c = camera.position;
     eels.forEach((e, i) => {
-      const d = Math.hypot(c.x - e.burrow[0], c.y - e.burrow[1], c.z - e.burrow[2]);
+      const d = floorProximity([c.x, c.y, c.z], e.burrow);
       const s = stepEel(e, states.current[i], d, dt);
       states.current[i] = s;
       // Ease the motion: a quick start down, a slow settle at the top

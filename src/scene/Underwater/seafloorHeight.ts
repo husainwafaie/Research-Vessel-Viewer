@@ -33,6 +33,21 @@ export const TERRAIN_MAX = DUNE_AMP + DETAIL_AMP;
  */
 export const FLOOR_CLAMP_Y = FLOOR_Y + TERRAIN_MAX + 1.8;
 
+/**
+ * How close the camera is to something on the floor, for creatures that
+ * react to it. Height is counted from FLOOR_CLAMP_Y, not from the creature:
+ * the camera can never sink below the clamp, so a straight-line distance
+ * would keep it several metres away even when parked right beside the
+ * animal, and a reaction radius of that size could hardly ever trigger.
+ */
+export function floorProximity(
+  camera: readonly [number, number, number],
+  point: readonly [number, number, number],
+): number {
+  const above = Math.max(0, camera[1] - Math.max(FLOOR_CLAMP_Y, point[1]));
+  return Math.hypot(camera[0] - point[0], above, camera[2] - point[2]);
+}
+
 /** GLSL: hash + value noise + terrainHeight(worldXZ) — world-space input. */
 export const TERRAIN_GLSL = /* glsl */ `
   float terrainHash(vec2 p) {
