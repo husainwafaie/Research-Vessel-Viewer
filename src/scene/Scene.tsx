@@ -18,11 +18,15 @@ import { MeshHighlighter } from './Vessel/MeshHighlighter';
 import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
+import { SurveyDrone } from './Vessel/SurveyDrone';
+import { BalloonLauncher, WeatherBalloon } from './Vessel/Radiosonde';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
+import { Waterspout } from './Wildlife/Waterspout';
+import { Contrail } from './Wildlife/Contrail';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -41,6 +45,10 @@ import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
 import { SeaTurtles } from './Underwater/SeaTurtles';
+import { Octopus } from './Underwater/Octopus';
+import { GardenEels } from './Underwater/GardenEels';
+import { BaitBall } from './Underwater/BaitBall';
+import { Anglerfish } from './Underwater/Anglerfish';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -142,11 +150,17 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         {/* Hull and its hotspot markers heave, pitch, and roll as one body */}
         <VesselMotion>
           <VesselModel />
+          {/* Weather-balloon launcher on the aft deck */}
+          <BalloonLauncher />
           {/* Interactive hotspots for each vessel component */}
           {!isUnderwater && <ComponentHotspots />}
         </VesselMotion>
         {/* Spray where the swell slams into the hull (world space) */}
         <HullSpray />
+        {/* The survey drone flying photo runs off the helideck and back */}
+        <SurveyDrone />
+        {/* Now and then it sends a weather balloon up */}
+        <WeatherBalloon />
         {/* A pod of dolphins circling the ship, leaping as they go */}
         <DolphinPod />
         {/* Gulls kiting over the mast, albatrosses skimming the swell */}
@@ -157,6 +171,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <FlyingFish />
         {/* A brown pelican now and then plunge-diving for fish */}
         <Pelican />
+        {/* Now and then a waterspout forms out on the horizon */}
+        <Waterspout />
+        {/* Now and then an airliner crosses far off, drawing a contrail */}
+        <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
         <SeaTurtles />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
@@ -198,6 +216,14 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
       <SharkPatrol />
+      {/* A sardine bait ball off the side, a sailfish slashing through it */}
+      <BaitBall />
+      {/* An octopus on the floor that inks and jets off if you get close */}
+      <Octopus />
+      {/* A colony of garden eels that sink into the sand as you approach */}
+      <GardenEels />
+      {/* An anglerfish fishing with its glowing lure in the dark */}
+      <Anglerfish />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
