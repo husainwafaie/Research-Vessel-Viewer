@@ -26,6 +26,7 @@ import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
 import { Waterspout } from './Wildlife/Waterspout';
+import { Contrail } from './Wildlife/Contrail';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
 import { PerfProbeGate } from './PerfProbe';
@@ -172,6 +173,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Pelican />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
+        {/* Now and then an airliner crosses far off, drawing a contrail */}
+        <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
         <SeaTurtles />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
