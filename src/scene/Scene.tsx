@@ -47,6 +47,7 @@ import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Octopus } from './Underwater/Octopus';
 import { GardenEels } from './Underwater/GardenEels';
 import { BaitBall } from './Underwater/BaitBall';
+import { Anglerfish } from './Underwater/Anglerfish';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -218,6 +219,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <Octopus />
       {/* A colony of garden eels that sink into the sand as you approach */}
       <GardenEels />
+      {/* An anglerfish fishing with its glowing lure in the dark */}
+      <Anglerfish />
       {/* Multibeam survey: swath painted on the floor + the acoustic fan */}
       <MultibeamSurvey />
       {/* ROV dive: vehicle, umbilical, lamp beams, light on the floor */}
