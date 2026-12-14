@@ -14,6 +14,7 @@ import { vessel } from '@data/vessel';
  *   free    → OrbitControls active, user drives
  *   focused → lerp to component camera target, then orbit constrained
  *   tour    → programmatic sequence (implemented in Milestone 1.9)
+ *   fly     → OrbitControls disabled; FlyControls owns the camera
  *
  * The lerp approach (vs. tween library) keeps us inside useFrame,
  * avoiding external animation timers that can desync from the render loop.
@@ -29,6 +30,7 @@ export function CameraController() {
   const cameraTarget    = useSceneStore((s) => s.cameraTarget);
   const isTransitioning = useSceneStore((s) => s.isTransitioning);
   const setTransitioning = useSceneStore((s) => s.setTransitioning);
+  const isFlying        = useSceneStore((s) => s.cameraMode === 'fly');
   // Orbit limits follow where the camera is AND where it's flying, not just
   // the mode: a tour descends while the mode is still 'free', and the
   // surface polar clamp (camera never below its target) would pin a
@@ -102,8 +104,9 @@ export function CameraController() {
       makeDefault
       enableDamping
       dampingFactor={0.06}
-      // Disable user input during programmatic transitions
-      enabled={!isTransitioning}
+      // Disable user input during programmatic transitions, and hand the
+      // camera to FlyControls in fly mode
+      enabled={!isTransitioning && !isFlying}
       // Zoom limits — much tighter range underwater (close hull inspection)
       minDistance={isUnderwater ? 5  : 18}
       maxDistance={isUnderwater ? 120 : 350}

@@ -9,7 +9,8 @@ import { vessel } from '@data/vessel';
  * useKeyboardShortcuts — global keyboard handler for the explorer UI.
  *
  * Shortcuts:
- *   Escape        — tour active → exit tour
+ *   Escape        — flying → back to the orbit view
+ *                 — tour active → exit tour
  *                 — operation running → stop it
  *                 — panel open  → close panel + reset camera
  *   ArrowRight    — tour active → next step
@@ -53,7 +54,10 @@ export function useKeyboardShortcuts() {
 
       switch (e.key) {
         case 'Escape': {
-          if (tourActive) {
+          if (useSceneStore.getState().cameraMode === 'fly') {
+            e.preventDefault();
+            useSceneStore.getState().exitFly();
+          } else if (tourActive) {
             e.preventDefault();
             exitTour();
           } else if (useOperationStore.getState().operation) {

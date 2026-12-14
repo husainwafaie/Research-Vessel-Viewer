@@ -29,7 +29,8 @@ export function useUnderwaterAudio(): void {
     const unsubMode = useSceneStore.subscribe(
       (s) => s.cameraMode,
       (mode) => {
-        if (mode === 'underwater') underwaterAudio.ensureStarted();
+        // Fly mode can carry the camera under without another gesture
+        if (mode === 'underwater' || mode === 'fly') underwaterAudio.ensureStarted();
       },
     );
 

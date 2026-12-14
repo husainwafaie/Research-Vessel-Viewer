@@ -14,6 +14,7 @@ import { useCoarsePointer } from '@hooks/useCoarsePointer';
 import { oceanMappingTour, beneathTheHullTour } from '@data/tours';
 import { useTourStore } from '@store/tour.store';
 import { useSceneStore } from '@store/scene.store';
+import { speedFor } from '@scene/Camera/flyMotion';
 
 /**
  * AppShell — DOM UI layer composited over the 3D canvas.
@@ -48,6 +49,10 @@ export function AppShell() {
   const exitUnderwater     = useSceneStore((s) => s.exitUnderwater);
   const isUnderwater       = useSceneStore((s) => s.cameraMode === 'underwater');
   const isSubmerged        = useSceneStore((s) => s.isSubmerged);
+  const isFlying           = useSceneStore((s) => s.cameraMode === 'fly');
+  const enterFly           = useSceneStore((s) => s.enterFly);
+  const exitFly            = useSceneStore((s) => s.exitFly);
+  const flySpeed           = useSceneStore((s) => Math.round(speedFor(s.flySpeedStep)));
   const audioMuted         = useUIStore((s) => s.audioMuted);
   const toggleAudioMuted   = useUIStore((s) => s.toggleAudioMuted);
   const quality            = useUIStore((s) => s.quality);
@@ -61,7 +66,11 @@ export function AppShell() {
   // Control hints worded for the input device. During a tour on touch the
   // hints (keyboard keys) are dropped — the tour panel has its own buttons.
   const zoomHint = isTouch ? 'Pinch to zoom' : 'Scroll to zoom';
-  const hints: string[] = isTourActive
+  const hints: string[] = isFlying
+    ? isTouch
+      ? ['Drag to look', 'Stick to move', `${flySpeed} m/s`]
+      : ['Drag to look', 'WASD move', 'Space / Shift up · down', `Scroll speed: ${flySpeed} m/s`, 'Esc exit']
+    : isTourActive
     ? isTouch
       ? []
       : ['← → navigate', 'Space pause', 'Esc exit']
@@ -192,8 +201,8 @@ export function AppShell() {
             </button>
           )}
 
-          {/* Dive / Surface toggle — hidden during tour */}
-          {!isTourActive && (
+          {/* Dive / Surface toggle — hidden during tour and flight */}
+          {!isTourActive && !isFlying && (
             isUnderwater ? (
               <button
                 onClick={exitUnderwater}
@@ -221,8 +230,32 @@ export function AppShell() {
             )
           )}
 
+          {/* Free flight toggle — hidden during tour. Blurred on click so
+              Space (fly up) can't press it again while it has focus */}
+          {!isTourActive && (
+            <button
+              onClick={(e) => {
+                e.currentTarget.blur();
+                if (isFlying) exitFly();
+                else enterFly();
+              }}
+              className={`glass rounded-lg px-3 py-1.5 text-xs transition-colors flex items-center gap-1.5 ${
+                isFlying ? 'text-white' : 'text-ocean-300 hover:text-white'
+              }`}
+              aria-label={isFlying ? 'Stop flying — back to the orbit view' : 'Fly — move the camera freely'}
+              aria-pressed={isFlying}
+            >
+              {/* Four-way move arrows */}
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M6 1v10M1 6h10M4.5 2.5 6 1l1.5 1.5M4.5 9.5 6 11l1.5-1.5M2.5 4.5 1 6l1.5 1.5M9.5 4.5 11 6 9.5 7.5"
+                      stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {isFlying ? 'Exit Fly' : 'Fly'}
+            </button>
+          )}
+
           {/* Tour launchers — hidden while tour is running or underwater */}
-          {!isTourActive && !isUnderwater && (
+          {!isTourActive && !isUnderwater && !isFlying && (
             <>
               <button
                 onClick={() => startTour(oceanMappingTour)}

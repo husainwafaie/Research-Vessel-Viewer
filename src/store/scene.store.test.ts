@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useSceneStore } from './scene.store';
+import { useSceneStore, SURFACE_VIEW, UNDERWATER_VIEW } from './scene.store';
 
 /** Reset the singleton store to its initial shape before each test. */
 beforeEach(() => {
@@ -11,6 +11,7 @@ beforeEach(() => {
     isTransitioning: false,
     cameraDepth: 0,
     isSubmerged: false,
+    flySpeedStep: 0,
   });
 });
 
@@ -83,5 +84,32 @@ describe('scene store — submersion', () => {
   it('tracks camera depth for the HUD', () => {
     useSceneStore.getState().setCameraDepth(56.4);
     expect(useSceneStore.getState().cameraDepth).toBe(56.4);
+  });
+});
+
+describe('scene store — fly mode', () => {
+  it('enterFly takes the camera where it is, ending any transition or selection', () => {
+    useSceneStore.getState().selectComponent('bridge', { position: [1, 2, 3], target: [0, 0, 0] });
+    useSceneStore.getState().enterFly();
+    const s = useSceneStore.getState();
+    expect(s.cameraMode).toBe('fly');
+    expect(s.isTransitioning).toBe(false);
+    expect(s.cameraTarget).toBeNull();
+    expect(s.selectedComponentId).toBeNull();
+  });
+
+  it('exitFly settles on the orbit view on the side of the surface the camera is on', () => {
+    useSceneStore.getState().enterFly();
+    useSceneStore.getState().exitFly();
+    expect(useSceneStore.getState()).toMatchObject({
+      cameraMode: 'free', cameraTarget: SURFACE_VIEW, isTransitioning: true,
+    });
+
+    useSceneStore.getState().enterFly();
+    useSceneStore.getState().setSubmerged(true);
+    useSceneStore.getState().exitFly();
+    expect(useSceneStore.getState()).toMatchObject({
+      cameraMode: 'underwater', cameraTarget: UNDERWATER_VIEW, isTransitioning: true,
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   SeaStateDriver,
 } from './Environment';
 import { CameraController } from './Camera/CameraController';
+import { FlyControls } from './Camera/FlyControls';
 import { WaterlineBob } from './Camera/WaterlineBob';
 import { VesselModel } from './Vessel/VesselModel';
 import { ComponentHotspots } from './Vessel/ComponentHotspots';
@@ -190,6 +191,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
 
       {/* Camera controller always active, not behind Suspense */}
       <CameraController />
+      {/* Free flight: takes the camera over in fly mode */}
+      <FlyControls />
       {/* A camera parked at the sea surface floats on the swell */}
       <WaterlineBob />
 
