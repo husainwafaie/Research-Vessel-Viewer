@@ -115,6 +115,11 @@ describe('the aircraft and its trail', () => {
     }
   });
 
+  it('lays no trail after the aircraft has left', () => {
+    expect(trailAlpha(10, PASS + 5)).toBeGreaterThan(0);
+    expect(trailAlpha(3, PASS + 5)).toBe(0);
+  });
+
   it('leaves time between flights for the last trail to thin', () => {
     const r = mulberry32(8);
     for (let i = 0; i < 50; i++) expect(nextGap(r)).toBeGreaterThan(PASS);

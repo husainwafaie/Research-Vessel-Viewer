@@ -22,9 +22,9 @@ export type Vec3 = [number, number, number];
 /** Horizontal distance ahead of the camera, metres. */
 export const NEAR = 2600;
 export const FAR = 3600;
-/** Elevation above the horizon, as seen from the camera, radians (≈ 7–12°). */
-export const ELEV_MIN = 0.12;
-export const ELEV_MAX = 0.21;
+/** Elevation above the horizon, as seen from the camera, radians (≈ 4–7°). */
+export const ELEV_MIN = 0.07;
+export const ELEV_MAX = 0.13;
 /** Bearing of its closest point off the view centre, radians. */
 export const OFF_CENTRE = 0.25;
 
@@ -110,7 +110,9 @@ export function trailWidth(age: number): number {
 
 /** Opacity of the trail at `age`, given how long the flight has run. */
 export function trailAlpha(age: number, tau: number): number {
-  if (age < GAP || age > tau || age > MAX_AGE) return 0;
+  // None before it formed, none older than the flight, and none laid
+  // after the aircraft has left at the end of its pass
+  if (age < GAP || age > tau || age > MAX_AGE || tau - age > PASS) return 0;
   const form = Math.min(1, (age - GAP) / 1.2);
   const fade = (1 - age / MAX_AGE) ** 1.5;
   return form * form * (3 - 2 * form) * fade;
