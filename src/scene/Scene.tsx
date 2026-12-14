@@ -45,6 +45,7 @@ import { SharkPatrol } from './Underwater/SharkPatrol';
 import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Octopus } from './Underwater/Octopus';
 import { GardenEels } from './Underwater/GardenEels';
+import { BaitBall } from './Underwater/BaitBall';
 import { SiltClouds } from './Underwater/SiltClouds';
 import { MultibeamSurvey } from './Underwater/MultibeamSurvey';
 import { RovOperation } from './Underwater/RovOperation';
@@ -206,6 +207,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
       <SharkPatrol />
+      {/* A sardine bait ball off the side, a sailfish slashing through it */}
+      <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}
       <Octopus />
       {/* A colony of garden eels that sink into the sand as you approach */}
