@@ -18,9 +18,9 @@ import { mulberry32 } from '@lib/random';
 
 export type Vec3 = [number, number, number];
 
-/** Where it hangs: ~14 m in front of the seafloor stop's camera, up and to
- *  the right of the view centre, clear of the tour panel. */
-export const HOME: Vec3 = [19, -43.5, 28];
+/** Where it hangs: ~14 m in front of the seafloor stop's camera, a little
+ *  above the view centre, clear of the tour panel and the vent behind. */
+export const HOME: Vec3 = [16, -43, 29.3];
 /** Facing across the view (the camera's right), so it is seen side-on. */
 export const FACING: Vec3 = [0.921, 0, -0.39];
 /** Body length (a large species, and larger than most, to read at 14 m). */
