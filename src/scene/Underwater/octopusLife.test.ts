@@ -16,6 +16,7 @@ import {
   WANDER_X,
   WANDER_Z,
 } from './octopusLife';
+import { FLOOR_CLAMP_Y } from './seafloorHeight';
 
 describe('crawlAt', () => {
   it('creeps round its anchor on the floor, slowly', () => {
@@ -51,8 +52,18 @@ describe('crawlAt', () => {
 
 describe('spooked', () => {
   it('reacts only inside the flee radius', () => {
-    expect(spooked([0, -50, 0], [0, -50 + FLEE_RADIUS - 0.1, 0])).toBe(true);
-    expect(spooked([0, -50, 0], [0, -50 + FLEE_RADIUS + 0.1, 0])).toBe(false);
+    const octopus: [number, number, number] = [0, -53, 0];
+    expect(spooked(octopus, [FLEE_RADIUS - 0.1, FLOOR_CLAMP_Y, 0])).toBe(true);
+    expect(spooked(octopus, [FLEE_RADIUS + 0.1, FLOOR_CLAMP_Y, 0])).toBe(false);
+    expect(spooked(octopus, [0, FLOOR_CLAMP_Y + FLEE_RADIUS - 0.1, 0])).toBe(true);
+    expect(spooked(octopus, [0, FLOOR_CLAMP_Y + FLEE_RADIUS + 0.1, 0])).toBe(false);
+  });
+
+  it('can be reached by a camera held up by the floor clamp', () => {
+    const octopus: [number, number, number] = [HOME[0], floorAt(HOME[0], HOME[1]), HOME[1]];
+    const beside: [number, number, number] = [HOME[0] + 4, FLOOR_CLAMP_Y, HOME[1]];
+    expect(beside[1] - octopus[1]).toBeGreaterThan(4);
+    expect(spooked(octopus, beside)).toBe(true);
   });
 });
 

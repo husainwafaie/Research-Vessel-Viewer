@@ -3,13 +3,14 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
+import { floorProximity } from './seafloorHeight';
 import {
   CURRENT_HEADING,
   layoutColony,
   stepEel,
   swayAt,
   type EelState,
-} from './gardenEels';
+} from './eelColony';
 import {
   createGardenEelUniforms,
   gardenEelGeometry,
@@ -18,7 +19,7 @@ import {
 
 /**
  * GardenEels — a colony of spotted garden eels standing out of the sand
- * near the octopus (behaviour in gardenEels.ts, body in gardenEelModel.ts).
+ * near the octopus (behaviour in eelColony.ts, body in gardenEelModel.ts).
  *
  * They lean into the current and sway with it. Bring the camera close and
  * they sink into their burrows, nearest first, leaving a patch of holes;
@@ -108,7 +109,7 @@ function Colony({ count }: { count: number }) {
     const a = attr.array as Float32Array;
     const c = camera.position;
     eels.forEach((e, i) => {
-      const d = Math.hypot(c.x - e.burrow[0], c.y - e.burrow[1], c.z - e.burrow[2]);
+      const d = floorProximity([c.x, c.y, c.z], e.burrow);
       const s = stepEel(e, states.current[i], d, dt);
       states.current[i] = s;
       // Ease the motion: a quick start down, a slow settle at the top

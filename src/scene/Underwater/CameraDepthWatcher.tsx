@@ -72,8 +72,9 @@ export function CameraDepthWatcher() {
     // the camera starts above EXIT_Y while cameraMode is already 'underwater'.
     if (store.isTransitioning) return;
 
-    // Don't interfere with tour or focused-component camera ownership
-    if (store.cameraMode === 'tour' || store.cameraMode === 'focused') return;
+    // Don't interfere with tour, focused-component or fly camera ownership
+    // (fly mode stays fly on both sides of the surface)
+    if (store.cameraMode === 'tour' || store.cameraMode === 'focused' || store.cameraMode === 'fly') return;
 
     if (store.cameraMode !== 'underwater' && y < ENTER_Y) {
       // Camera crossed below the surface — switch to underwater controls

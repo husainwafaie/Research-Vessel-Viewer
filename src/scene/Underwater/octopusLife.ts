@@ -1,4 +1,4 @@
-import { FLOOR_Y, terrainHeight } from './seafloorHeight';
+import { FLOOR_Y, floorProximity, terrainHeight } from './seafloorHeight';
 
 /**
  * octopusLife — where the octopus crawls, and how it escapes.
@@ -85,10 +85,7 @@ export interface Jet {
 
 /** Whether a camera at `camera` is close enough to send it off. */
 export function spooked(octopus: Vec3, camera: Vec3): boolean {
-  return (
-    Math.hypot(camera[0] - octopus[0], camera[1] - octopus[1], camera[2] - octopus[2]) <
-    FLEE_RADIUS
-  );
+  return floorProximity(camera, octopus) < FLEE_RADIUS;
 }
 
 /** Plan an escape from `from`, away from the camera, bent toward home. */

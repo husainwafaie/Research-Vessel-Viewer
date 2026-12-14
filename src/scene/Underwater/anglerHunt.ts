@@ -1,7 +1,7 @@
 import { mulberry32 } from '@lib/random';
 
 /**
- * anglerfish — a deep-sea anglerfish hanging in the dark in front of the
+ * anglerHunt — a deep-sea anglerfish hanging in the dark in front of the
  * dive tour's seafloor stop, fishing with the glowing lure on the rod that
  * arches over its head.
  *

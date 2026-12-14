@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
-import { anglerAt, FACING, LURE } from './anglerfish';
+import { anglerAt, FACING, LURE } from './anglerHunt';
 import {
   anglerGeometry,
   anglerSkin,
@@ -17,7 +17,7 @@ import { getRoundSprite } from './roundSprite';
 
 /**
  * Anglerfish — an anglerfish hanging in the dark in front of the seafloor
- * stop (behaviour in anglerfish.ts, body in anglerModel.ts). Its lure
+ * stop (behaviour in anglerHunt.ts, body in anglerModel.ts). Its lure
  * glows and twitches, lighting its own face; now and then a small fish
  * creeps up to the light in darts, and the angler gapes, lunges and
  * swallows it. Underwater only.

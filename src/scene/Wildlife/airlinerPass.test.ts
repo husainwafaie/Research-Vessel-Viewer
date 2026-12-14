@@ -18,7 +18,7 @@ import {
   trailPoint,
   trailWidth,
   type Vec3,
-} from './contrail';
+} from './airlinerPass';
 
 const cam: Vec3 = [80, 30, 120];
 const fwd: Vec3 = [-0.55, -0.25, -0.8];

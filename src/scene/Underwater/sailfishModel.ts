@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { SAILFISH_LENGTH } from './baitBall';
+import { SAILFISH_LENGTH } from './baitBallSchool';
 
 /**
  * sailfishModel — a procedural sailfish, SAILFISH_LENGTH from bill tip to

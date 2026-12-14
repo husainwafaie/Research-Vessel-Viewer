@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BOX, LAUNCHER, launchAt } from './radiosonde';
+import { BOX, LAUNCHER, launchAt } from './balloonLaunch';
 
 /**
  * Radiosonde — the automatic weather-balloon launcher on the aft deck and
- * the balloons it sends up (timeline in radiosonde.ts).
+ * the balloons it sends up (timeline in balloonLaunch.ts).
  *
  * Two parts, because they live in different frames:
  *

@@ -1,5 +1,5 @@
 /**
- * waterspout — now and then a fair-weather waterspout forms out on the
+ * spoutLife — now and then a fair-weather waterspout forms out on the
  * horizon, somewhere in the view.
  *
  * The life of one, compressed from the 10–20 minutes a real spout lives

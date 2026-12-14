@@ -11,6 +11,7 @@ import {
   SeaStateDriver,
 } from './Environment';
 import { CameraController } from './Camera/CameraController';
+import { FlyControls } from './Camera/FlyControls';
 import { WaterlineBob } from './Camera/WaterlineBob';
 import { VesselModel } from './Vessel/VesselModel';
 import { ComponentHotspots } from './Vessel/ComponentHotspots';
@@ -26,6 +27,7 @@ import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
 import { Waterspout } from './Wildlife/Waterspout';
+import { RainSquall } from './Wildlife/RainSquall';
 import { Contrail } from './Wildlife/Contrail';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
@@ -44,6 +46,8 @@ import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
+import { WhaleShark } from './Underwater/WhaleShark';
+import { DielMigration } from './Underwater/DielMigration';
 import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Octopus } from './Underwater/Octopus';
 import { GardenEels } from './Underwater/GardenEels';
@@ -173,6 +177,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Pelican />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
+        {/* Now and then a rain squall drifts across the horizon */}
+        <RainSquall />
         {/* Now and then an airliner crosses far off, drawing a contrail */}
         <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
@@ -185,6 +191,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
 
       {/* Camera controller always active, not behind Suspense */}
       <CameraController />
+      {/* Free flight: takes the camera over in fly mode */}
+      <FlyControls />
       {/* A camera parked at the sea surface floats on the swell */}
       <WaterlineBob />
 
@@ -216,6 +224,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
       <SharkPatrol />
+      {/* A whale shark cruising slowly at mid-water, remoras on its belly */}
+      <WhaleShark />
+      {/* Lanternfish rising out of the deep when the camera reaches the twilight zone */}
+      <DielMigration />
       {/* A sardine bait ball off the side, a sailfish slashing through it */}
       <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}

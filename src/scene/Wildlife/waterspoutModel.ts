@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getRoundSprite } from '@scene/Underwater/roundSprite';
-import { FOOT_RADIUS, TOP_RADIUS } from './waterspout';
+import { FOOT_RADIUS, TOP_RADIUS } from './spoutLife';
 
 /**
  * waterspoutModel — the three pieces of a waterspout, all posed on the GPU

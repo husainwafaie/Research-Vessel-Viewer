@@ -3,7 +3,11 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import type * as THREE from 'three';
 import type { CameraTarget } from '@domain/types';
 
-export type CameraMode = 'free' | 'focused' | 'tour' | 'underwater';
+export type CameraMode = 'free' | 'focused' | 'tour' | 'underwater' | 'fly';
+
+/** Where the camera settles on leaving fly mode, by side of the surface. */
+export const SURFACE_VIEW: CameraTarget = { position: [80, 30, 120], target: [0, 5, 0] };
+export const UNDERWATER_VIEW: CameraTarget = { position: [16, -16, 40], target: [0, -2, 4] };
 
 interface SceneState {
   cameraMode: CameraMode;
@@ -31,6 +35,8 @@ interface SceneState {
    * tours and focused components render correctly below the surface too.
    */
   isSubmerged: boolean;
+  /** Fly mode's speed step (see flyMotion speedFor); kept across visits. */
+  flySpeedStep: number;
 }
 
 interface SceneActions {
@@ -55,6 +61,12 @@ interface SceneActions {
   setCameraDepth: (depth: number) => void;
   /** Called by CameraDepthWatcher when the camera crosses the waterline. */
   setSubmerged: (submerged: boolean) => void;
+  /** Hand the camera to the free-flying controls where it is now. */
+  enterFly: () => void;
+  /** Leave fly mode for the orbit view on whichever side of the surface
+   *  the camera is. */
+  exitFly: () => void;
+  setFlySpeedStep: (step: number) => void;
 }
 
 export const useSceneStore = create<SceneState & SceneActions>()(
@@ -67,6 +79,7 @@ export const useSceneStore = create<SceneState & SceneActions>()(
     meshRegistry: new Map(),
     cameraDepth: 0,
     isSubmerged: false,
+    flySpeedStep: 0,
 
     selectComponent: (id, camera) =>
       set({
@@ -106,7 +119,7 @@ export const useSceneStore = create<SceneState & SceneActions>()(
         // ~42 units out keeps the hull inside realistic underwater
         // visibility; the upward angle brings the rim of Snell's window
         // into the top of the frame
-        cameraTarget: { position: [16, -16, 40], target: [0, -2, 4] },
+        cameraTarget: UNDERWATER_VIEW,
         isTransitioning: true,
         selectedComponentId: null,
         cameraDepth: 0,
@@ -115,7 +128,7 @@ export const useSceneStore = create<SceneState & SceneActions>()(
     exitUnderwater: () =>
       set({
         cameraMode: 'free',
-        cameraTarget: { position: [80, 30, 120], target: [0, 5, 0] },
+        cameraTarget: SURFACE_VIEW,
         isTransitioning: true,
         cameraDepth: 0,
       }),
@@ -130,5 +143,22 @@ export const useSceneStore = create<SceneState & SceneActions>()(
     setCameraDepth: (depth) => set({ cameraDepth: depth }),
 
     setSubmerged: (submerged) => set({ isSubmerged: submerged }),
+
+    enterFly: () =>
+      set({
+        cameraMode: 'fly',
+        cameraTarget: null,
+        isTransitioning: false,
+        selectedComponentId: null,
+      }),
+
+    exitFly: () =>
+      set((s) => ({
+        cameraMode: s.isSubmerged ? 'underwater' : 'free',
+        cameraTarget: s.isSubmerged ? UNDERWATER_VIEW : SURFACE_VIEW,
+        isTransitioning: true,
+      })),
+
+    setFlySpeedStep: (step) => set({ flySpeedStep: step }),
   })),
 );
