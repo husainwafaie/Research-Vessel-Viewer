@@ -7,6 +7,7 @@ import {
   LOOK_SPEED, anglesFrom, clampPitch, clampSpeedStep, easeVelocity,
   moveCamera, speedFor, wishVelocity, type FlyInput,
 } from './flyMotion';
+import { flyTouchInput } from './flyTouchInput';
 
 /**
  * FlyControls — the free-flying camera, active in cameraMode 'fly'.
@@ -14,7 +15,8 @@ import {
  * Drag to look (no pointer lock, so the UI stays clickable): a mouse turns
  * the head toward the drag, a finger drags the view like a photo sphere.
  * WASD / arrows move along the look and strafe, Space / E rise, Shift / Q
- * sink, the wheel steps the speed. OrbitControls is disabled meanwhile
+ * sink, the wheel steps the speed; on touch screens a thumbstick and
+ * rise/sink buttons (FlyTouchControls) feed the same input. OrbitControls is disabled meanwhile
  * (CameraController), so nothing else positions the camera.
  *
  * Runs at useFrame priority −1, where OrbitControls would: CameraDrift and
@@ -76,7 +78,11 @@ export function FlyControls() {
       dragId = e.pointerId;
       lastX = e.clientX;
       lastY = e.clientY;
-      el.setPointerCapture(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // Pointer already lifted; its up event ends the drag
+      }
     };
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerId !== dragId) return;
@@ -144,9 +150,9 @@ export function FlyControls() {
     const dt = Math.min(delta, MAX_DT);
 
     const input = s.input;
-    input.forward = 0;
-    input.right = 0;
-    input.up = 0;
+    input.forward = flyTouchInput.forward;
+    input.right = flyTouchInput.right;
+    input.up = flyTouchInput.up;
     for (const code of held.current) {
       const axis = KEYS[code];
       if (axis.startsWith('-')) input[axis.slice(1) as keyof FlyInput] -= 1;

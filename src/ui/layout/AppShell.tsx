@@ -6,6 +6,7 @@ import { DepthGauge } from '@ui/panels/DepthGauge';
 import { PerfOverlay } from '@ui/panels/PerfOverlay';
 import { SeaStateControl } from '@ui/panels/SeaStateControl';
 import { OperationStatus } from '@ui/panels/OperationStatus';
+import { FlyTouchControls } from '@ui/panels/FlyTouchControls';
 import { useUIStore } from '@store/ui.store';
 import { useComponentFocus } from '@hooks/useComponentFocus';
 import { useKeyboardShortcuts } from '@hooks/useKeyboardShortcuts';
@@ -310,6 +311,9 @@ export function AppShell() {
       {/* ── Bottom-right: Depth gauge — visible in underwater mode only */}
       <DepthGauge />
       <PerfOverlay />
+
+      {/* ── Fly mode's thumbstick and rise/sink buttons, touch only */}
+      {isFlying && isTouch && <FlyTouchControls />}
 
       {/* ── Bottom: Controls hint + attribution ─────────────── */}
       <footer className="absolute bottom-4 left-0 right-0 flex flex-col items-center gap-2">
