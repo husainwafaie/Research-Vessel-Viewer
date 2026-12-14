@@ -2,7 +2,7 @@ import { useMemo, useEffect } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
-import { applyHullCaustics } from '@scene/Underwater/HullCaustics';
+import { applyHullCaustics } from '@scene/Underwater/hullCausticMaterial';
 
 const VESSEL_URL = '/models/vessel/scene.gltf';
 
