@@ -129,6 +129,19 @@ describe('keeping out of the ship', () => {
     expect(insideShip(toLocal(p, pose))).toBe(false);
   });
 
+  it('stops a camera flown head-on into the flat of the side instead of sliding it along', () => {
+    // Where the hull curves toward bow and stern the camera glances off
+    // and slides, as off any angled wall; amidships it should stop. A
+    // push away from the centre slid it tens of metres even here
+    for (const [z0, step] of [[0, MAX_SPEED_STEP], [2, MAX_SPEED_STEP], [8, 4], [-8, 4]]) {
+      const pos = new THREE.Vector3(40, 6, z0);
+      for (let f = 0; f < 120; f++) {
+        moveCamera(pos, new THREE.Vector3(-speedFor(step) / 60, 0, 0), LEVEL);
+      }
+      expect(Math.abs(pos.z - z0)).toBeLessThan(2);
+    }
+  });
+
   it('cannot fly through the ship at top speed from any direction', () => {
     const speed = speedFor(MAX_SPEED_STEP);
     for (let k = 0; k < 24; k++) {

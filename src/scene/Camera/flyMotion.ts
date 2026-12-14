@@ -34,7 +34,7 @@ export const MAX_Y = 600;
 export const MAX_RANGE = 900;
 
 /** Distance the camera keeps from the ship's surfaces, metres. */
-export const SHIP_MARGIN = 1.5;
+export const SHIP_MARGIN = 2;
 /** Lowest point of the hull, ship-local metres. */
 export const KEEL_Y = -4;
 /** The radar nest and mast above the bridge, ship-local box. */
@@ -125,6 +125,39 @@ function poseRotation(pose: VesselPose): THREE.Quaternion {
   return scratch.q.setFromEuler(scratch.euler);
 }
 
+/**
+ * Nearest point on the superellipse |x/A|^P + |z/B|^P = 1 from a point
+ * inside it: Newton steps along the gradient, then a radial rescale to
+ * land exactly on the outline. Pushing out along the surface normal,
+ * rather than away from the centre, means flying into the side stops the
+ * camera instead of sliding it along the hull.
+ */
+function sideExit(x0: number, z0: number, A: number, B: number, P: number): [number, number] {
+  const f = (x: number, z: number) => Math.pow(Math.abs(x / A), P) + Math.pow(Math.abs(z / B), P);
+  let x = x0;
+  let z = z0;
+  for (let i = 0; i < 4; i++) {
+    const gx = (P * Math.sign(x) * Math.pow(Math.abs(x / A), P - 1)) / A;
+    const gz = (P * Math.sign(z) * Math.pow(Math.abs(z / B), P - 1)) / B;
+    const g2 = gx * gx + gz * gz;
+    if (g2 < 1e-12) break;
+    const k = (1 - f(x, z)) / g2;
+    x += gx * k;
+    z += gz * k;
+  }
+  // Near the centre the gradient vanishes and Newton stalls: fall back to
+  // the ray from the centre, on which the value scales as r^P
+  const v = f(x, z);
+  if (v < 1e-9) {
+    const v0 = f(x0, z0);
+    if (v0 < 1e-9) return [Infinity, Infinity];
+    const s = Math.pow(v0, -1 / P);
+    return [x0 * s, z0 * s];
+  }
+  const s = Math.pow(v, -1 / P);
+  return [x * s, z * s];
+}
+
 /** Push a ship-local point out of the hull and superstructure (with the
  *  margin) by the shortest way. Returns true if it moved. */
 export function pushOutOfShipLocal(p: THREE.Vector3): boolean {
@@ -139,13 +172,11 @@ export function pushOutOfShipLocal(p: THREE.Vector3): boolean {
   if (v < 1 && p.y > bottom && p.y < top) {
     const up = top - p.y;
     const down = p.y - bottom;
-    // Out through the side: along the ray from the centre, a superellipse
-    // value scales as r^P, so the outline is at v^(−1/P) times the point
-    const scale = v > 1e-9 ? Math.pow(v, -1 / P) : Infinity;
-    const side = Math.hypot(p.x, p.z) * (scale - 1);
+    const exit = sideExit(p.x, p.z, A, B, P);
+    const side = Math.hypot(exit[0] - p.x, exit[1] - p.z);
     if (side <= up && side <= down) {
-      p.x *= scale;
-      p.z *= scale;
+      p.x = exit[0];
+      p.z = exit[1];
     } else if (up <= down) {
       p.y = top;
     } else {
