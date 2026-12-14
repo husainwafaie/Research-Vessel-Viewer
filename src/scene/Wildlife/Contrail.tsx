@@ -10,7 +10,7 @@ import {
   PASS,
   planFlight,
   type Flight,
-} from './contrail';
+} from './airlinerPass';
 import {
   aircraftGeometry,
   contrailGeometry,
@@ -21,7 +21,7 @@ import {
 /**
  * Contrail — every couple of minutes an airliner crosses the sky far off,
  * across wherever the camera is looking, drawing a twin contrail that
- * spreads, merges, drifts downwind and fades (flight in contrail.ts, the
+ * spreads, merges, drifts downwind and fades (flight in airlinerPass.ts, the
  * ribbons in contrailModel.ts). Two draw calls while one is up. Above
  * water only.
  */

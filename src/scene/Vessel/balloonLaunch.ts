@@ -1,7 +1,7 @@
 import { shipToWorld, type Vec3 } from './droneMission';
 
 /**
- * radiosonde — the ship's automatic weather-balloon launcher on the aft
+ * balloonLaunch — the ship's automatic weather-balloon launcher on the aft
  * deck, sending up a radiosonde to profile the atmosphere.
  *
  * A launch, repeated every few minutes (real ships launch every 6–12 h):

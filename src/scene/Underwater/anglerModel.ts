@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ANGLER_LENGTH, LURE } from './anglerfish';
+import { ANGLER_LENGTH, LURE } from './anglerHunt';
 
 /**
  * anglerModel — the parts of a deep-sea anglerfish, head toward +Z, sized

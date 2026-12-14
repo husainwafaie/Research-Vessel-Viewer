@@ -9,7 +9,7 @@ import {
   stepEel,
   swayAt,
   type EelState,
-} from './gardenEels';
+} from './eelColony';
 import {
   createGardenEelUniforms,
   gardenEelGeometry,
@@ -18,7 +18,7 @@ import {
 
 /**
  * GardenEels — a colony of spotted garden eels standing out of the sand
- * near the octopus (behaviour in gardenEels.ts, body in gardenEelModel.ts).
+ * near the octopus (behaviour in eelColony.ts, body in gardenEelModel.ts).
  *
  * They lean into the current and sway with it. Bring the camera close and
  * they sink into their burrows, nearest first, leaving a patch of holes;

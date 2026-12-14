@@ -15,7 +15,7 @@ import {
   planSpout,
   spoutAt,
   type Vec3,
-} from './waterspout';
+} from './spoutLife';
 
 const cam: Vec3 = [40, 12, 60];
 const fwd: Vec3 = [-0.55, -0.2, -0.8];

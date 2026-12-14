@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
 import { useUIStore } from '@store/ui.store';
-import { FIRST_DELAY, nextGap, planSpout, spoutAt, type Spout } from './waterspout';
+import { FIRST_DELAY, nextGap, planSpout, spoutAt, type Spout } from './spoutLife';
 import {
   cloudGeometry,
   cloudMaterial,
@@ -17,7 +17,7 @@ import {
 /**
  * Waterspout — every couple of minutes a waterspout forms out on the
  * horizon, off to one side of wherever the camera is looking (life in
- * waterspout.ts, the funnel, cloud and spray in waterspoutModel.ts). It
+ * spoutLife.ts, the funnel, cloud and spray in waterspoutModel.ts). It
  * lowers from a dark patch of cloud, raises a ring of spray where it
  * meets the sea, creeps along for most of a minute, then ropes out and
  * lifts away. Three draw calls while one is up, none otherwise. Above

@@ -1,5 +1,5 @@
 /**
- * contrail — now and then an airliner crosses the sky far off, drawing a
+ * airlinerPass — now and then an airliner crosses the sky far off, drawing a
  * contrail behind it.
  *
  * The flight is planned from wherever the camera is looking: a few

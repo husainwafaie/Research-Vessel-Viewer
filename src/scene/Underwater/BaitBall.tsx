@@ -13,7 +13,7 @@ import {
   sailfishPose,
   shove,
   type Vec3,
-} from './baitBall';
+} from './baitBallSchool';
 import { createFishGeometry } from './fishGeometry';
 import { createFishMaterial } from './fishMaterial';
 import {
@@ -25,7 +25,7 @@ import {
 /**
  * BaitBall — a ball of sardines milling off the ship's side, in view from
  * the dive tour's mid-water stop, and a sailfish working it (motion in
- * baitBall.ts, the sailfish in sailfishModel.ts).
+ * baitBallSchool.ts, the sailfish in sailfishModel.ts).
  *
  * The sailfish loops round and slashes through the ball, sail up and
  * flanks lit with hunting bars; the sardines burst away from it, leaving a

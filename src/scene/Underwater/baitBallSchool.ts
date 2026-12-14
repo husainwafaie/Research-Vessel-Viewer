@@ -1,7 +1,7 @@
 import { mulberry32 } from '@lib/random';
 
 /**
- * baitBall — a ball of sardines milling in mid-water off the ship, and a
+ * baitBallSchool — a ball of sardines milling in mid-water off the ship, and a
  * sailfish working it.
  *
  * The sardines circle the ball's centre all in the same sense, each on its

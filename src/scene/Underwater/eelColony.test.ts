@@ -9,7 +9,7 @@ import {
   stepEel,
   swayAt,
   type EelState,
-} from './gardenEels';
+} from './eelColony';
 import { floorAt } from './octopusLife';
 import { HOME } from './octopusLife';
 

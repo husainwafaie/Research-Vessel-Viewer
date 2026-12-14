@@ -2,7 +2,7 @@ import { mulberry32 } from '@lib/random';
 import { floorAt } from './octopusLife';
 
 /**
- * gardenEels — a colony of spotted garden eels on the sand, near the
+ * eelColony — a colony of spotted garden eels on the sand, near the
  * octopus in front of the dive tour's seafloor stop.
  *
  * Each eel lives in its own burrow, standing half out of it, body curved

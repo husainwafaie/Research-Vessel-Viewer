@@ -11,7 +11,7 @@ import {
   SPREAD,
   WIDTH0,
   WIND,
-} from './contrail';
+} from './airlinerPass';
 
 /**
  * contrailModel — the contrail ribbons and the aircraft.
@@ -20,7 +20,7 @@ import {
  * vertex shader: each vertex carries only where it sits along the trail
  * (`aAge`, 0 … 1, packed toward the aircraft where the trail is young and
  * changes fastest), which edge it is on, and which engine. The shader
- * re-derives contrail.ts's trail point, width and fade from the flight's
+ * re-derives airlinerPass.ts's trail point, width and fade from the flight's
  * uniforms, then turns the strip edge-on to the camera. So the whole trail
  * costs a few uniforms a frame.
  *
