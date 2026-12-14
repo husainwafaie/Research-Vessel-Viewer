@@ -33,13 +33,17 @@ export const BALLOON_D0 = 0.5;
  *  real ~30 m, so both stay in the same view). */
 export const LINE = 14;
 export const UNWIND = 7;
+/** The balloon climbs this far, lifting the sonde clear, before line pays out. */
+export const LIFT_OUT = 1.5;
 
 /** Steady ascent rate, m/s, reached with this time constant. */
 export const ASCENT = 5;
 export const ASCENT_LAG = 3;
-/** Wind at the deck, and how it strengthens with height (per metre). */
+/** Wind just clear of the ship, and how it strengthens with height (per metre). */
 export const WIND_DECK = 3;
 export const WIND_SHEAR = 0.03;
+/** Height over which the deck's shelter gives way to the full wind. */
+export const SHELTER = 5;
 /** Downwind direction (unit, horizontal): off the starboard quarter. */
 export const WIND_DIR: Vec3 = [0.8, 0, 0.6];
 
@@ -71,13 +75,21 @@ export function climbed(tau: number): number {
   return ASCENT * (tau - k * (1 - Math.exp(-tau / k)));
 }
 
-/** Distance drifted downwind `tau` seconds after release: the integral of
- *  the wind at the balloon's height over its flight. */
+/** Wind speed at `h` metres above the release point: sheltered in the lee
+ *  of the deck at first, then strengthening with height. */
+export function windAt(h: number): number {
+  return (WIND_DECK + WIND_SHEAR * h) * (1 - Math.exp(-Math.max(h, 0) / SHELTER));
+}
+
+/** Distance drifted downwind `tau` seconds after release: the wind at the
+ *  balloon's height, integrated over its flight (Simpson's rule). */
 export function drifted(tau: number): number {
-  const k = ASCENT_LAG;
-  // ∫ climbed dτ, in closed form
-  const area = ASCENT * ((tau * tau) / 2 - k * tau + k * k * (1 - Math.exp(-tau / k)));
-  return WIND_DECK * tau + WIND_SHEAR * area;
+  if (tau <= 0) return 0;
+  const n = 48;
+  const step = tau / n;
+  let sum = windAt(climbed(0)) + windAt(climbed(tau));
+  for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * windAt(climbed(i * step));
+  return (sum * step) / 3;
 }
 
 /** The radiosonde waits in the launcher this far below the full balloon's
@@ -135,9 +147,14 @@ export function launchAt(t: number): Launch {
   ];
   // The line pays out; the sonde hangs on it, swinging in the wind's plane
   // (left behind upwind at first, then swinging through and settling)
-  const line = SONDE_GAP + LINE * smooth(tau / UNWIND);
+  // The sonde is lifted straight out of the launcher first; only then
+  // does the unwinder pay out line (never more than has been climbed)
+  const line =
+    SONDE_GAP + Math.min(LINE * smooth(tau / UNWIND), Math.max(0, up - LIFT_OUT));
   const w = Math.sqrt(G / (LINE + SONDE_GAP));
-  const swing = -SWING * Math.exp(-tau / SWING_DECAY) * Math.sin(w * tau);
+  // The swing builds once the sonde is clear of the launcher
+  const clear = smooth(up / 8);
+  const swing = -SWING * clear * Math.exp(-tau / SWING_DECAY) * Math.sin(w * tau);
   const sonde: Vec3 = [
     balloon[0] + WIND_DIR[0] * Math.sin(swing) * line,
     balloon[1] - Math.cos(swing) * line,

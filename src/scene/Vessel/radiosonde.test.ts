@@ -18,6 +18,7 @@ import {
   SHUTTING,
   UNWIND,
   WIND_DECK,
+  windAt,
   WIND_DIR,
 } from './radiosonde';
 
@@ -37,15 +38,16 @@ describe('ascent and drift', () => {
   it('drifts with the wind, faster as it climbs', () => {
     expect(drifted(0)).toBe(0);
     const v = (tau: number) => (drifted(tau + 1e-3) - drifted(tau)) / 1e-3;
-    expect(v(0)).toBeCloseTo(WIND_DECK, 2);
-    expect(v(60)).toBeGreaterThan(v(10));
+    // Sheltered by the ship at first, then into the wind
+    expect(v(0)).toBeLessThan(0.05);
+    expect(v(20)).toBeGreaterThan(WIND_DECK);
+    expect(v(60)).toBeGreaterThan(v(20));
   });
 
   it('matches the wind integrated numerically', () => {
     let x = 0;
     const dt = 1e-3;
-    for (let tau = 0; tau < 40; tau += dt)
-      x += (WIND_DECK + 0.03 * climbed(tau + dt / 2)) * dt;
+    for (let tau = 0; tau < 40; tau += dt) x += windAt(climbed(tau + dt / 2)) * dt;
     expect(drifted(40)).toBeCloseTo(x, 1);
   });
 });
@@ -111,6 +113,20 @@ describe('a launch', () => {
       6,
     );
     expect(late.sonde[1]).toBeLessThan(late.balloon[1]);
+  });
+
+  it('lifts the sonde out of the launcher, never dropping it', () => {
+    const start = at(RELEASE).sonde[1];
+    for (let c = RELEASE; c < RELEASE + 20; c += 0.05) {
+      const s = at(c);
+      expect(s.sonde[1]).toBeGreaterThan(start - 0.05);
+      // Clear of the cabinet's walls while it is still beside them
+      if (s.sonde[1] < start + 1) {
+        const dx = s.sonde[0] - at(RELEASE).sonde[0];
+        const dz = s.sonde[2] - at(RELEASE).sonde[2];
+        expect(Math.hypot(dx, dz)).toBeLessThan(BOX[0] / 2 - 0.3);
+      }
+    }
   });
 
   it('swings the sonde, the swing dying away', () => {
