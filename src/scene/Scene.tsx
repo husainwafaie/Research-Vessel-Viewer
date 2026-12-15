@@ -50,6 +50,7 @@ import { HammerheadSchool } from './Underwater/HammerheadSchool';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
 import { SeaTurtles } from './Underwater/SeaTurtles';
+import { Sunfish } from './Underwater/Sunfish';
 import { Octopus } from './Underwater/Octopus';
 import { GardenEels } from './Underwater/GardenEels';
 import { BaitBall } from './Underwater/BaitBall';
@@ -184,6 +185,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
         <SeaTurtles />
+        {/* An ocean sunfish: finning, then basking on its side at the surface */}
+        <Sunfish />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
