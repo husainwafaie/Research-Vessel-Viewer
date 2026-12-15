@@ -28,6 +28,7 @@ import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { BreachingWhale } from './Wildlife/BreachingWhale';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
+import { Gannets } from './Wildlife/Gannets';
 import { Waterspout } from './Wildlife/Waterspout';
 import { RainSquall } from './Wildlife/RainSquall';
 import { Contrail } from './Wildlife/Contrail';
@@ -185,6 +186,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <FlyingFish />
         {/* A brown pelican now and then plunge-diving for fish */}
         <Pelican />
+        {/* Now and then a flock of gannets plunge-dives on a shoal */}
+        <Gannets />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
         {/* Now and then a rain squall drifts across the horizon */}

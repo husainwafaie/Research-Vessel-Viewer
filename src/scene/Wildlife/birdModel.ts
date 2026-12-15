@@ -54,6 +54,18 @@ export const PELICAN: BirdSpec = {
   beakWidth: 0.04,
 };
 
+/** Northern gannet: white, black wingtips, a dagger of a pale bill. */
+export const GANNET: BirdSpec = {
+  span: 1.8,
+  length: 0.95,
+  body: '#f4f3ee',
+  wing: '#f0efea',
+  tip: '#1b1c1e',
+  beak: '#b9c3c6',
+  beakLength: 0.17,
+  beakWidth: 0.03,
+};
+
 export const ALBATROSS: BirdSpec = {
   span: 2.3,
   length: 0.85,
