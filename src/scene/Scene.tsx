@@ -20,6 +20,7 @@ import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
 import { SurveyDrone } from './Vessel/SurveyDrone';
+import { Helicopter } from './Vessel/Helicopter';
 import { BalloonLauncher, WeatherBalloon } from './Vessel/Radiosonde';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
@@ -167,6 +168,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <HullSpray />
         {/* The survey drone flying photo runs off the helideck and back */}
         <SurveyDrone />
+        {/* A crew-change helicopter visiting the helideck while the drone is out */}
+        <Helicopter />
         {/* Now and then it sends a weather balloon up */}
         <WeatherBalloon />
         {/* A pod of dolphins circling the ship, leaping as they go */}
