@@ -49,6 +49,7 @@ import { SharkPatrol } from './Underwater/SharkPatrol';
 import { HammerheadSchool } from './Underwater/HammerheadSchool';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
+import { Siphonophore } from './Underwater/Siphonophore';
 import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Sunfish } from './Underwater/Sunfish';
 import { Octopus } from './Underwater/Octopus';
@@ -234,6 +235,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <WhaleShark />
       {/* Lanternfish rising out of the deep when the camera reaches the twilight zone */}
       <DielMigration />
+      {/* A giant siphonophore drifting through the twilight zone, glowing in waves */}
+      <Siphonophore />
       {/* A sardine bait ball off the side, a sailfish slashing through it */}
       <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}
