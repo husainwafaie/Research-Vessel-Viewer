@@ -4,7 +4,7 @@ import {
   lookDirection, anglesFrom, wishVelocity, easeVelocity, moveCamera,
   keepOutOfShip, pushOutOfShipLocal, keepInWorld, speedFor, clampSpeedStep,
   shipTop, MAX_PITCH, MIN_Y, MAX_RANGE, SHIP_MARGIN, KEEL_Y, MAST_BOX,
-  MIN_SPEED_STEP, MAX_SPEED_STEP,
+  MIN_SPEED_STEP, MAX_SPEED_STEP, stepBoost, boostFactor, BOOST_RAMP, BOOST_MAX,
 } from './flyMotion';
 import { HULL_WATERPLANE } from '@scene/Vessel/hullWaterplane';
 import { vesselMotionAt, type VesselPose } from '@scene/Vessel/seaKeeping';
@@ -167,5 +167,26 @@ describe('world bounds', () => {
     const pos = new THREE.Vector3(0, -40, 100);
     moveCamera(pos, new THREE.Vector3(0, -30, 0), LEVEL);
     expect(pos.y).toBe(MIN_Y);
+  });
+});
+
+describe('touch boost', () => {
+  const run = (boost: number, deflection: number, seconds: number) => {
+    for (let t = 0; t < seconds - 1e-9; t += 1 / 60) boost = stepBoost(boost, deflection, 1 / 60);
+    return boost;
+  };
+
+  it('builds to full over the ramp only while the stick is at its rim', () => {
+    expect(run(0, 1, BOOST_RAMP / 2)).toBeCloseTo(0.5, 2);
+    expect(run(0, 1, BOOST_RAMP + 1)).toBe(1);
+    expect(boostFactor(1)).toBeCloseTo(BOOST_MAX);
+    expect(boostFactor(0)).toBe(1);
+    // A partly pushed stick never builds speed
+    expect(run(0, 0.8, 10)).toBe(0);
+  });
+
+  it('falls back to normal speed within a second of easing off', () => {
+    expect(run(1, 0.5, 1)).toBe(0);
+    expect(run(1, 0, 0.2)).toBeLessThan(0.5);
   });
 });

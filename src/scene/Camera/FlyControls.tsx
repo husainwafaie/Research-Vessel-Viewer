@@ -5,7 +5,7 @@ import { useSceneStore } from '@store/scene.store';
 import { vesselMotionAt } from '@scene/Vessel/seaKeeping';
 import {
   LOOK_SPEED, anglesFrom, clampPitch, clampSpeedStep, easeVelocity,
-  moveCamera, speedFor, wishVelocity, type FlyInput,
+  moveCamera, speedFor, wishVelocity, stepBoost, boostFactor, type FlyInput,
 } from './flyMotion';
 import { flyTouchInput } from './flyTouchInput';
 
@@ -16,7 +16,8 @@ import { flyTouchInput } from './flyTouchInput';
  * the head toward the drag, a finger drags the view like a photo sphere.
  * WASD / arrows move along the look and strafe, Space / E rise, Shift / Q
  * sink, the wheel steps the speed; on touch screens a thumbstick and
- * rise/sink buttons (FlyTouchControls) feed the same input. OrbitControls is disabled meanwhile
+ * rise/sink buttons (FlyTouchControls) feed the same input, and holding
+ * the stick at its rim builds speed in place of the wheel. OrbitControls is disabled meanwhile
  * (CameraController), so nothing else positions the camera.
  *
  * Runs at useFrame priority −1, where OrbitControls would: CameraDrift and
@@ -50,6 +51,7 @@ export function FlyControls() {
 
   const look = useRef({ yaw: 0, pitch: 0 });
   const velocity = useRef(new THREE.Vector3());
+  const boost = useRef(0);
   const held = useRef(new Set<string>());
   const scratch = useRef({
     input: { forward: 0, right: 0, up: 0 } as FlyInput,
@@ -65,6 +67,8 @@ export function FlyControls() {
     // Carry on looking wherever the orbit camera was looking
     look.current = anglesFrom(camera.getWorldDirection(scratch.current.dir));
     velocity.current.set(0, 0, 0);
+    boost.current = 0;
+    useSceneStore.getState().setFlyBoost(0);
     const keys = held.current;
     keys.clear();
 
@@ -163,7 +167,14 @@ export function FlyControls() {
     }
 
     const { yaw, pitch } = look.current;
-    const speed = speedFor(useSceneStore.getState().flySpeedStep);
+    // Only the thumbstick boosts: the keyboard has the wheel
+    boost.current = stepBoost(
+      boost.current, Math.hypot(flyTouchInput.forward, flyTouchInput.right), dt,
+    );
+    const store = useSceneStore.getState();
+    const shown = Math.round(boost.current * 50) / 50;
+    if (shown !== store.flyBoost) store.setFlyBoost(shown);
+    const speed = speedFor(store.flySpeedStep) * boostFactor(boost.current);
     wishVelocity(input, yaw, pitch, speed, s.wish);
     easeVelocity(velocity.current, s.wish, dt);
     s.step.copy(velocity.current).multiplyScalar(dt);
