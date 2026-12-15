@@ -26,6 +26,7 @@ import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { BreachingWhale } from './Wildlife/BreachingWhale';
+import { OrcaPod } from './Wildlife/OrcaPod';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
 import { Gannets } from './Wildlife/Gannets';
@@ -182,6 +183,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <SurfacingWhale />
         {/* Now and then a humpback breaches, sometimes twice */}
         <BreachingWhale />
+        {/* Now and then a pod of orcas travels past, one spy-hopping */}
+        <OrcaPod />
         {/* Schools of flying fish bursting out and gliding over the swell */}
         <FlyingFish />
         {/* A brown pelican now and then plunge-diving for fish */}
