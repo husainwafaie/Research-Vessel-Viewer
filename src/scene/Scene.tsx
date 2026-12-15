@@ -43,6 +43,7 @@ import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
 import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
+import { SpermWhale } from './Underwater/SpermWhale';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
@@ -223,6 +224,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <VentField />
       {/* Now and then a humpback crosses the view, and sings */}
       <WhalePasses />
+      {/* Now and then a sperm whale dives past, clicking */}
+      <SpermWhale />
       {/* Blooms of jet-swimming jellies in mid-water */}
       <Jellyfish />
       {/* Giant mantas wheeling round the ship, somersaulting now and then */}
