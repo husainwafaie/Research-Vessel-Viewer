@@ -46,6 +46,7 @@ import { WhalePasses } from './Underwater/WhalePasses';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
+import { HammerheadSchool } from './Underwater/HammerheadSchool';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
 import { SeaTurtles } from './Underwater/SeaTurtles';
@@ -224,6 +225,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
       <SharkPatrol />
+      {/* Scalloped hammerheads milling in a loose stream */}
+      <HammerheadSchool />
       {/* A whale shark cruising slowly at mid-water, remoras on its belly */}
       <WhaleShark />
       {/* Lanternfish rising out of the deep when the camera reaches the twilight zone */}

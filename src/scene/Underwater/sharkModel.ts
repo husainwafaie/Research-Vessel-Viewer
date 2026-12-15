@@ -24,7 +24,7 @@ const TIP = new THREE.Color('#eef0ec');
 
 const L = SHARK_LENGTH;
 
-function paint(
+export function paint(
   g: THREE.BufferGeometry,
   colorAt: (p: THREE.Vector3, ny: number) => THREE.Color,
 ) {
@@ -48,7 +48,7 @@ function countershade(_: THREE.Vector3, ny: number): THREE.Color {
 }
 
 /** A fin from a 2D outline, in the YZ plane (vertical), root at y = 0. */
-function verticalFin(shape: THREE.Shape): THREE.BufferGeometry {
+export function verticalFin(shape: THREE.Shape): THREE.BufferGeometry {
   return new THREE.ShapeGeometry(shape, 6).rotateY(-Math.PI / 2); // shape X → +Z (tailward)
 }
 
@@ -63,7 +63,7 @@ function finPaint(height: (p: THREE.Vector3) => number, span: number, tip = 0.28
 /** Wind a flat, roughly horizontal fin so its face (and normal) points up:
  *  mirroring for the left side would otherwise leave one fin facing down,
  *  dark under the sky light. */
-function faceUp(g: THREE.BufferGeometry): void {
+export function faceUp(g: THREE.BufferGeometry): void {
   g.computeVertexNormals();
   if (g.getAttribute('normal').getY(0) >= 0) return;
   const index = g.getIndex()!;
