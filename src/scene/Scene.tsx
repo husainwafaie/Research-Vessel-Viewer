@@ -48,6 +48,7 @@ import { CoralGarden } from './Underwater/CoralGarden';
 import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
 import { SpermWhale } from './Underwater/SpermWhale';
+import { GiantSquid } from './Underwater/GiantSquid';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
@@ -238,6 +239,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <WhalePasses />
       {/* Now and then a sperm whale dives past, clicking */}
       <SpermWhale />
+      {/* Now and then a sperm whale wrestles a giant squid in the deep */}
+      <GiantSquid />
       {/* Blooms of jet-swimming jellies in mid-water */}
       <Jellyfish />
       {/* Giant mantas wheeling round the ship, somersaulting now and then */}

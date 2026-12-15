@@ -8,6 +8,7 @@ import {
   FIRST_DELAY, nextGap, planDive, spermWhalePoseAt, type SpermWhaleDive,
 } from './spermWhaleDive';
 import { spermWhaleGeometry, spermWhaleMaterial, spermWhaleUniforms } from './spermWhaleModel';
+import { spermWhaleTraffic } from './spermWhaleTraffic';
 
 /**
  * SpermWhale — now and then a sperm whale dives past the diver's view
@@ -47,11 +48,15 @@ export function SpermWhale() {
 
   useEffect(() => {
     state.current = fresh();
+    spermWhaleTraffic.dive = false;
   }, [isUnderwater]);
 
   const operation = useOperationStore((s) => s.operation);
   useEffect(() => {
-    if (operation) state.current = fresh();
+    if (operation) {
+      state.current = fresh();
+      spermWhaleTraffic.dive = false;
+    }
   }, [operation]);
 
   useFrame(({ camera }, delta) => {
@@ -66,7 +71,13 @@ export function SpermWhale() {
       if (useOperationStore.getState().operation) return;
       s.wait -= dt;
       if (s.wait > 0) return;
+      // Busy fighting a squid elsewhere: look again shortly
+      if (spermWhaleTraffic.encounter) {
+        s.wait = 10;
+        return;
+      }
       camera.getWorldDirection(forward);
+      spermWhaleTraffic.dive = true;
       s.dive = planDive(camera.position.toArray(), forward.toArray(), rand);
       s.t = 0;
       s.nextClick = 1;
@@ -75,6 +86,7 @@ export function SpermWhale() {
     s.t += dt;
     if (s.t >= s.dive.duration) {
       s.dive = null;
+      spermWhaleTraffic.dive = false;
       s.wait = nextGap(rand);
       mesh.visible = false;
       return;
