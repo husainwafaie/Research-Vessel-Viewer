@@ -15,7 +15,7 @@ import { useCoarsePointer } from '@hooks/useCoarsePointer';
 import { oceanMappingTour, beneathTheHullTour } from '@data/tours';
 import { useTourStore } from '@store/tour.store';
 import { useSceneStore } from '@store/scene.store';
-import { speedFor } from '@scene/Camera/flyMotion';
+import { speedFor, boostFactor } from '@scene/Camera/flyMotion';
 
 /**
  * AppShell — DOM UI layer composited over the 3D canvas.
@@ -53,7 +53,7 @@ export function AppShell() {
   const isFlying           = useSceneStore((s) => s.cameraMode === 'fly');
   const enterFly           = useSceneStore((s) => s.enterFly);
   const exitFly            = useSceneStore((s) => s.exitFly);
-  const flySpeed           = useSceneStore((s) => Math.round(speedFor(s.flySpeedStep)));
+  const flySpeed           = useSceneStore((s) => Math.round(speedFor(s.flySpeedStep) * boostFactor(s.flyBoost)));
   const audioMuted         = useUIStore((s) => s.audioMuted);
   const toggleAudioMuted   = useUIStore((s) => s.toggleAudioMuted);
   const quality            = useUIStore((s) => s.quality);
@@ -69,7 +69,7 @@ export function AppShell() {
   const zoomHint = isTouch ? 'Pinch to zoom' : 'Scroll to zoom';
   const hints: string[] = isFlying
     ? isTouch
-      ? ['Drag to look', 'Stick to move', `${flySpeed} m/s`]
+      ? ['Drag to look', 'Stick to move', 'Hold at edge to speed up', `${flySpeed} m/s`]
       : ['Drag to look', 'WASD move', 'Space / Shift up · down', `Scroll speed: ${flySpeed} m/s`, 'Esc exit']
     : isTourActive
     ? isTouch

@@ -7,6 +7,7 @@ import {
   cloudMaterial,
   createSquallUniforms,
   rainMaterial,
+  rainbowMaterial,
   squallQuad,
 } from './squallModel';
 
@@ -15,8 +16,9 @@ import {
  * kilometre out, off to one side of wherever the camera is looking (life
  * in squallLife.ts, cloud and rain in squallModel.ts). A dark shower cloud
  * builds, a slanting curtain of rain lowers out of it to the sea, the cell
- * drifts across the view, then the rain lifts and the cloud fades. Two
- * draw calls while one is up, none otherwise. Above water only.
+ * drifts across the view, then the rain lifts and the cloud fades. Where
+ * the rain stands opposite the sun it wears a rainbow. Three draw calls
+ * while one is up, none otherwise. Above water only.
  */
 
 const rand = Math.random;
@@ -33,6 +35,7 @@ function Squalls() {
     () => ({
       cloud: { geometry: squallQuad(), material: cloudMaterial(uniforms) },
       rain: { geometry: squallQuad(), material: rainMaterial(uniforms) },
+      bow: { geometry: squallQuad(), material: rainbowMaterial(uniforms) },
     }),
     [uniforms],
   );
@@ -89,6 +92,8 @@ function Squalls() {
     <group ref={groupRef} visible={false}>
       {/* Rain first, so the cloud's dark base sits over the top of it */}
       <mesh {...parts.rain} frustumCulled={false} renderOrder={1} />
+      {/* A rainbow on the rain, when the curtain stands opposite the sun */}
+      <mesh {...parts.bow} frustumCulled={false} renderOrder={1} />
       <mesh {...parts.cloud} frustumCulled={false} renderOrder={2} />
     </group>
   );

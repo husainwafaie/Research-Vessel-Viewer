@@ -87,7 +87,7 @@ export function FlyTouchControls() {
         role="slider"
         aria-label="Move — drag the stick"
         aria-valuenow={Math.round(-knob.y / RADIUS * 100)}
-        className="pointer-events-auto absolute left-5 bottom-20 w-28 h-28 rounded-full glass"
+        className="pointer-events-auto absolute left-5 bottom-28 w-28 h-28 rounded-full glass"
         style={{ touchAction: 'none' }}
         onPointerDown={onStickDown}
         onPointerMove={onStickMove}
@@ -100,7 +100,7 @@ export function FlyTouchControls() {
         />
       </div>
       {/* Above the depth gauge where it sits bottom-right (sm and up) */}
-      <div className="pointer-events-auto absolute right-5 bottom-20 sm:bottom-44 flex flex-col gap-3">
+      <div className="pointer-events-auto absolute right-5 bottom-28 sm:bottom-44 flex flex-col gap-3">
         {holdButton(1, 'Rise', 'M6 10V2M2 6l4-4 4 4')}
         {holdButton(-1, 'Sink', 'M6 2v8M2 6l4 4 4-4')}
       </div>

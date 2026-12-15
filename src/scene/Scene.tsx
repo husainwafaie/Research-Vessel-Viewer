@@ -20,12 +20,16 @@ import { VesselAnimations } from './Vessel/VesselAnimations';
 import { VesselMotion } from './Vessel/VesselMotion';
 import { HullSpray } from './Vessel/HullSpray';
 import { SurveyDrone } from './Vessel/SurveyDrone';
+import { Helicopter } from './Vessel/Helicopter';
 import { BalloonLauncher, WeatherBalloon } from './Vessel/Radiosonde';
 import { DolphinPod } from './Wildlife/DolphinPod';
 import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
+import { BreachingWhale } from './Wildlife/BreachingWhale';
+import { OrcaPod } from './Wildlife/OrcaPod';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
+import { Gannets } from './Wildlife/Gannets';
 import { Waterspout } from './Wildlife/Waterspout';
 import { RainSquall } from './Wildlife/RainSquall';
 import { Contrail } from './Wildlife/Contrail';
@@ -43,12 +47,18 @@ import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
 import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
+import { SpermWhale } from './Underwater/SpermWhale';
+import { GiantSquid } from './Underwater/GiantSquid';
+import { TunaSchool } from './Underwater/TunaSchool';
 import { Jellyfish } from './Underwater/Jellyfish';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
+import { HammerheadSchool } from './Underwater/HammerheadSchool';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
+import { Siphonophore } from './Underwater/Siphonophore';
 import { SeaTurtles } from './Underwater/SeaTurtles';
+import { Sunfish } from './Underwater/Sunfish';
 import { Octopus } from './Underwater/Octopus';
 import { GardenEels } from './Underwater/GardenEels';
 import { BaitBall } from './Underwater/BaitBall';
@@ -163,6 +173,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <HullSpray />
         {/* The survey drone flying photo runs off the helideck and back */}
         <SurveyDrone />
+        {/* A crew-change helicopter visiting the helideck while the drone is out */}
+        <Helicopter />
         {/* Now and then it sends a weather balloon up */}
         <WeatherBalloon />
         {/* A pod of dolphins circling the ship, leaping as they go */}
@@ -171,10 +183,16 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Seabirds />
         {/* Now and then a humpback surfaces in view, blows and dives */}
         <SurfacingWhale />
+        {/* Now and then a humpback breaches, sometimes twice */}
+        <BreachingWhale />
+        {/* Now and then a pod of orcas travels past, one spy-hopping */}
+        <OrcaPod />
         {/* Schools of flying fish bursting out and gliding over the swell */}
         <FlyingFish />
         {/* A brown pelican now and then plunge-diving for fish */}
         <Pelican />
+        {/* Now and then a flock of gannets plunge-dives on a shoal */}
+        <Gannets />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
         {/* Now and then a rain squall drifts across the horizon */}
@@ -183,6 +201,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
         <SeaTurtles />
+        {/* An ocean sunfish: finning, then basking on its side at the surface */}
+        <Sunfish />
         {/* Applies emissive highlight to bound meshes when a component is selected */}
         <MeshHighlighter />
         {/* Procedural always-on animations (radar rotation, etc.) */}
@@ -218,16 +238,26 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <VentField />
       {/* Now and then a humpback crosses the view, and sings */}
       <WhalePasses />
+      {/* Now and then a sperm whale dives past, clicking */}
+      <SpermWhale />
+      {/* Now and then a sperm whale wrestles a giant squid in the deep */}
+      <GiantSquid />
+      {/* Now and then a school of yellowfin tuna tears across the view */}
+      <TunaSchool />
       {/* Blooms of jet-swimming jellies in mid-water */}
       <Jellyfish />
       {/* Giant mantas wheeling round the ship, somersaulting now and then */}
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
       <SharkPatrol />
+      {/* Scalloped hammerheads milling in a loose stream */}
+      <HammerheadSchool />
       {/* A whale shark cruising slowly at mid-water, remoras on its belly */}
       <WhaleShark />
       {/* Lanternfish rising out of the deep when the camera reaches the twilight zone */}
       <DielMigration />
+      {/* A giant siphonophore drifting through the twilight zone, glowing in waves */}
+      <Siphonophore />
       {/* A sardine bait ball off the side, a sailfish slashing through it */}
       <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}

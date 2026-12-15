@@ -25,6 +25,8 @@ class UnderwaterAudioEngine {
   private master: GainNode | null = null;
   private level = 0; // 0–1 target set by depth/mode
   private muted = false;
+  /** 10 ms of white noise for the sperm whale's clicks, made on first use. */
+  private clickNoise: AudioBuffer | null = null;
 
   /** Create and start the graph. Call from within a user gesture. */
   ensureStarted(): void {
@@ -219,6 +221,51 @@ class UnderwaterAudioEngine {
       },
       (dur + 5) * 1000,
     );
+  }
+
+  /**
+   * One sperm whale echolocation click, now. A real click is a few
+   * milliseconds of broadband sound followed by fainter copies of itself a
+   * few ms apart (reflections inside the whale's head), which gives it a
+   * hard, knocking "clack" rather than a tick. `nearness` (0…1) sets the
+   * loudness and opens the low-pass: distant clicks are dull knocks.
+   */
+  click(nearness: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || this.muted || this.level <= 0.05) return;
+    const near = Math.min(Math.max(nearness, 0), 1);
+
+    if (!this.clickNoise) {
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.01), ctx.sampleRate);
+      const d = buffer.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.clickNoise = buffer;
+    }
+
+    const t = ctx.currentTime;
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.value = 900 + 3500 * near;
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 250;
+    lowpass.connect(highpass).connect(this.master);
+
+    const nodes: AudioNode[] = [lowpass, highpass];
+    // The pulse and two fading copies 4 ms apart
+    [1, 0.45, 0.2].forEach((gain, i) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this.clickNoise;
+      const env = ctx.createGain();
+      const at = t + i * 0.004;
+      env.gain.setValueAtTime(gain * (0.25 + 1.1 * near), at);
+      env.gain.exponentialRampToValueAtTime(0.001, at + 0.006);
+      src.connect(env).connect(lowpass);
+      src.start(at);
+      src.stop(at + 0.012);
+      nodes.push(src, env);
+    });
+    setTimeout(() => nodes.forEach((n) => n.disconnect()), 200);
   }
 }
 

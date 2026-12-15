@@ -37,6 +37,9 @@ interface SceneState {
   isSubmerged: boolean;
   /** Fly mode's speed step (see flyMotion speedFor); kept across visits. */
   flySpeedStep: number;
+  /** Touch boost 0..1 from holding the thumbstick at its rim (flyMotion
+   *  stepBoost), rounded so the speed readout updates only on change. */
+  flyBoost: number;
 }
 
 interface SceneActions {
@@ -67,6 +70,7 @@ interface SceneActions {
    *  the camera is. */
   exitFly: () => void;
   setFlySpeedStep: (step: number) => void;
+  setFlyBoost: (boost: number) => void;
 }
 
 export const useSceneStore = create<SceneState & SceneActions>()(
@@ -80,6 +84,7 @@ export const useSceneStore = create<SceneState & SceneActions>()(
     cameraDepth: 0,
     isSubmerged: false,
     flySpeedStep: 0,
+    flyBoost: 0,
 
     selectComponent: (id, camera) =>
       set({
@@ -160,5 +165,7 @@ export const useSceneStore = create<SceneState & SceneActions>()(
       })),
 
     setFlySpeedStep: (step) => set({ flySpeedStep: step }),
+
+    setFlyBoost: (boost) => set({ flyBoost: boost }),
   })),
 );

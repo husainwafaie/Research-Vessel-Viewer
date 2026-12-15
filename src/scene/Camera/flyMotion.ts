@@ -24,6 +24,30 @@ export const SPEED_RATIO = 1.35;
 export const MIN_SPEED_STEP = -6;
 export const MAX_SPEED_STEP = 8;
 
+/**
+ * Touch boost: touch screens have no wheel, so holding the thumbstick at
+ * its rim builds speed instead — from 0 to 1 over BOOST_RAMP seconds,
+ * multiplying speed by up to BOOST_MAX (geometrically, so each second
+ * feels like the same step up). Easing off drops it back within a second.
+ */
+export const BOOST_MAX = 10;
+export const BOOST_RAMP = 3;
+/** Stick deflection (0..1) that counts as pushed to the rim. */
+export const BOOST_DEFLECTION = 0.95;
+/** Per second: how fast the boost falls away once the stick eases off. */
+export const BOOST_DECAY = 5;
+
+export function stepBoost(boost: number, deflection: number, dt: number): number {
+  if (deflection >= BOOST_DEFLECTION) return Math.min(1, boost + dt / BOOST_RAMP);
+  const next = boost * Math.exp(-BOOST_DECAY * dt);
+  // Snap the last few percent of a metre per second away
+  return next < 0.01 ? 0 : next;
+}
+
+export function boostFactor(boost: number): number {
+  return Math.pow(BOOST_MAX, boost);
+}
+
 /** Per second: how fast velocity closes on the wished-for velocity. */
 export const RESPONSE = 6;
 
