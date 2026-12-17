@@ -34,6 +34,7 @@ import { Pelican } from './Wildlife/Pelican';
 import { Gannets } from './Wildlife/Gannets';
 import { Waterspout } from './Wildlife/Waterspout';
 import { RainSquall } from './Wildlife/RainSquall';
+import { Thunderstorm } from './Wildlife/Thunderstorm';
 import { Contrail } from './Wildlife/Contrail';
 import { TourDriver } from './Tour/TourDriver';
 import { SceneReadyNotifier } from './SceneReadyNotifier';
@@ -207,6 +208,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Waterspout />
         {/* Now and then a rain squall drifts across the horizon */}
         <RainSquall />
+        {/* Now and then a thunderstorm on the horizon, its thunder rolling in late */}
+        <Thunderstorm />
         {/* Now and then an airliner crosses far off, drawing a contrail */}
         <Contrail />
         {/* Green turtles cruising round the ship, surfacing to breathe */}
