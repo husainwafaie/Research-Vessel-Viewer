@@ -28,6 +28,8 @@ export interface BirdSpec {
   beakLength?: number;
   /** Bill thickness as a fraction of body length (default 0.025). */
   beakWidth?: number;
+  /** A long, deeply forked tail (frigatebirds) instead of a wedge. */
+  forkedTail?: boolean;
 }
 
 /** Herring gull: white, pale grey mantle, black tips, yellow bill. */
@@ -63,6 +65,33 @@ export const GANNET: BirdSpec = {
   tip: '#1b1c1e',
   beak: '#b9c3c6',
   beakLength: 0.17,
+  beakWidth: 0.03,
+};
+
+/** Magnificent frigatebird: all black, long angular wings, a hooked
+ *  grey bill and a deeply forked tail. */
+export const FRIGATEBIRD: BirdSpec = {
+  span: 2.25,
+  length: 1.0,
+  body: '#141517',
+  wing: '#191a1c',
+  tip: '#0f1011',
+  beak: '#7d8286',
+  beakLength: 0.2,
+  beakWidth: 0.02,
+  forkedTail: true,
+};
+
+/** Brown booby: chocolate brown, white belly (body shows white below
+ *  the dark wings), a pale yellow bill. */
+export const BROWN_BOOBY: BirdSpec = {
+  span: 1.45,
+  length: 0.8,
+  body: '#d9d4c8',
+  wing: '#4a3b2e',
+  tip: '#33281f',
+  beak: '#e0d07a',
+  beakLength: 0.16,
   beakWidth: 0.03,
 };
 
@@ -149,8 +178,17 @@ export function birdGeometry(spec: BirdSpec): THREE.BufferGeometry {
   const tailShape = new THREE.Shape();
   tailShape.moveTo(-L * 0.05, 0);
   tailShape.lineTo(L * 0.05, 0);
-  tailShape.lineTo(L * 0.09, L * 0.2);
-  tailShape.lineTo(-L * 0.09, L * 0.2);
+  if (spec.forkedTail) {
+    // Two long streamers either side of a deep notch
+    tailShape.lineTo(L * 0.13, L * 0.5);
+    tailShape.lineTo(L * 0.09, L * 0.5);
+    tailShape.lineTo(0, L * 0.14);
+    tailShape.lineTo(-L * 0.09, L * 0.5);
+    tailShape.lineTo(-L * 0.13, L * 0.5);
+  } else {
+    tailShape.lineTo(L * 0.09, L * 0.2);
+    tailShape.lineTo(-L * 0.09, L * 0.2);
+  }
   tailShape.lineTo(-L * 0.05, 0);
   const tail = new THREE.ShapeGeometry(tailShape)
     .rotateX(Math.PI / 2) // into XZ, trailing toward +Z
