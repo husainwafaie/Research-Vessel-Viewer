@@ -27,6 +27,7 @@ import { Seabirds } from './Wildlife/Seabirds';
 import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { BreachingWhale } from './Wildlife/BreachingWhale';
 import { MobulaRays } from './Wildlife/MobulaRays';
+import { FrigatePiracy } from './Wildlife/FrigatePiracy';
 import { OrcaPod } from './Wildlife/OrcaPod';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
@@ -200,6 +201,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Pelican />
         {/* Now and then a flock of gannets plunge-dives on a shoal */}
         <Gannets />
+        {/* Now and then frigatebirds rob a booby of its fish in mid-air */}
+        <FrigatePiracy />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
         {/* Now and then a rain squall drifts across the horizon */}
