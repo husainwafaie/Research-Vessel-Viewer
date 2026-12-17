@@ -55,6 +55,7 @@ import { CombJellies } from './Underwater/CombJellies';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
 import { HammerheadSchool } from './Underwater/HammerheadSchool';
+import { BarracudaTornado } from './Underwater/BarracudaTornado';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
 import { Siphonophore } from './Underwater/Siphonophore';
@@ -256,6 +257,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <SharkPatrol />
       {/* Scalloped hammerheads milling in a loose stream */}
       <HammerheadSchool />
+      {/* A tornado of barracuda mills in the deep, opening round the camera */}
+      <BarracudaTornado />
       {/* A whale shark cruising slowly at mid-water, remoras on its belly */}
       <WhaleShark />
       {/* Lanternfish rising out of the deep when the camera reaches the twilight zone */}
