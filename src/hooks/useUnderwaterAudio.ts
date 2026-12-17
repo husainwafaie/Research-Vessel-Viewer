@@ -58,8 +58,10 @@ export function useUnderwaterAudio(): void {
     );
     underwaterAudio.setMuted(useUIStore.getState().audioMuted);
 
-    // Recover from gesture-less dives (scroll below the waterline)
-    const resume = () => underwaterAudio.resumeIfSuspended();
+    // Recover from gesture-less dives (scroll below the waterline), and
+    // start the engine on any first click, so distant thunder above water
+    // has a context to sound in (the ambience itself stays silent there)
+    const resume = () => underwaterAudio.ensureStarted();
     window.addEventListener('pointerdown', resume);
 
     return () => {
