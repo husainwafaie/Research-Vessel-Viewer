@@ -61,6 +61,7 @@ import { Siphonophore } from './Underwater/Siphonophore';
 import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Sunfish } from './Underwater/Sunfish';
 import { Octopus } from './Underwater/Octopus';
+import { Cuttlefish } from './Underwater/Cuttlefish';
 import { GardenEels } from './Underwater/GardenEels';
 import { BaitBall } from './Underwater/BaitBall';
 import { Anglerfish } from './Underwater/Anglerfish';
@@ -265,6 +266,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}
       <Octopus />
+      {/* A cuttlefish hovers over the sand, flashing its skin displays */}
+      <Cuttlefish />
       {/* A colony of garden eels that sink into the sand as you approach */}
       <GardenEels />
       {/* An anglerfish fishing with its glowing lure in the dark */}
