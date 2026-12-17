@@ -47,6 +47,7 @@ import { SeafloorScatter } from './Underwater/SeafloorScatter';
 import { CoralGarden } from './Underwater/CoralGarden';
 import { VentField } from './Underwater/VentField';
 import { WhalePasses } from './Underwater/WhalePasses';
+import { BubbleNetFeeding } from './Underwater/BubbleNetFeeding';
 import { SpermWhale } from './Underwater/SpermWhale';
 import { GiantSquid } from './Underwater/GiantSquid';
 import { TunaSchool } from './Underwater/TunaSchool';
@@ -241,6 +242,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <VentField />
       {/* Now and then a humpback crosses the view, and sings */}
       <WhalePasses />
+      {/* Now and then three humpbacks bubble-net feed on a herring shoal */}
+      <BubbleNetFeeding />
       {/* Now and then a sperm whale dives past, clicking */}
       <SpermWhale />
       {/* Now and then a sperm whale wrestles a giant squid in the deep */}
