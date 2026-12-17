@@ -51,6 +51,7 @@ import { SpermWhale } from './Underwater/SpermWhale';
 import { GiantSquid } from './Underwater/GiantSquid';
 import { TunaSchool } from './Underwater/TunaSchool';
 import { Jellyfish } from './Underwater/Jellyfish';
+import { CombJellies } from './Underwater/CombJellies';
 import { MantaRays } from './Underwater/MantaRays';
 import { SharkPatrol } from './Underwater/SharkPatrol';
 import { HammerheadSchool } from './Underwater/HammerheadSchool';
@@ -246,6 +247,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <TunaSchool />
       {/* Blooms of jet-swimming jellies in mid-water */}
       <Jellyfish />
+      {/* Comb jellies drift round the diver, rainbows running down their comb rows */}
+      <CombJellies />
       {/* Giant mantas wheeling round the ship, somersaulting now and then */}
       <MantaRays />
       {/* Oceanic whitetips circling in the deep water below them */}
