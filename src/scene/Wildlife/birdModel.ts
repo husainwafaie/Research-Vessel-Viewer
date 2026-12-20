@@ -30,6 +30,9 @@ export interface BirdSpec {
   beakWidth?: number;
   /** A long, deeply forked tail (frigatebirds) instead of a wedge. */
   forkedTail?: boolean;
+  /** Upperparts (back, head, neck and tail) where they differ from the
+   *  underparts, `body`: blended over by height on the body. */
+  back?: THREE.ColorRepresentation;
 }
 
 /** Herring gull: white, pale grey mantle, black tips, yellow bill. */
@@ -82,12 +85,13 @@ export const FRIGATEBIRD: BirdSpec = {
   forkedTail: true,
 };
 
-/** Brown booby: chocolate brown, white belly (body shows white below
- *  the dark wings), a pale yellow bill. */
+/** Brown booby: chocolate brown head, neck, back and tail, a sharply
+ *  white belly, a pale yellow bill. */
 export const BROWN_BOOBY: BirdSpec = {
   span: 1.45,
   length: 0.8,
-  body: '#d9d4c8',
+  body: '#e8e5dd',
+  back: '#4a3a2c',
   wing: '#4a3b2e',
   tip: '#33281f',
   beak: '#e0d07a',
@@ -164,10 +168,28 @@ export function birdGeometry(spec: BirdSpec): THREE.BufferGeometry {
   )
     .rotateX(-Math.PI / 2) // head toward −Z
     .translate(0, 0, L * 0.45);
-  colour(body, spec.body);
+  if (spec.back) {
+    // Dark above, pale below, the line a little under the side, and the
+    // whole neck and head dark (the booby's brown hood)
+    const top = new THREE.Color(spec.back);
+    const under = new THREE.Color(spec.body);
+    const pos = body.getAttribute('position');
+    const data = new Float32Array(pos.count * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / L;
+      const z = pos.getZ(i) / L;
+      const hood = THREE.MathUtils.smoothstep(-z, 0.18, 0.3);
+      c.copy(under).lerp(top, Math.max(THREE.MathUtils.smoothstep(y, -0.03, 0.01), hood));
+      data.set([c.r, c.g, c.b], i * 3);
+    }
+    body.setAttribute('color', new THREE.BufferAttribute(data, 3));
+  } else {
+    colour(body, spec.body);
+  }
 
   const head = new THREE.SphereGeometry(L * 0.075, 8, 6).translate(0, L * 0.03, -L * 0.5);
-  colour(head, spec.body);
+  colour(head, spec.back ?? spec.body);
 
   const bill = spec.beakLength ?? 0.14;
   const beak = new THREE.ConeGeometry(L * (spec.beakWidth ?? 0.025), L * bill, 6)
@@ -193,7 +215,7 @@ export function birdGeometry(spec: BirdSpec): THREE.BufferGeometry {
   const tail = new THREE.ShapeGeometry(tailShape)
     .rotateX(Math.PI / 2) // into XZ, trailing toward +Z
     .translate(0, 0, L * 0.38);
-  colour(tail, spec.body);
+  colour(tail, spec.back ?? spec.body);
 
   const parts = [body, head, beak, tail, wing(spec, 1), wing(spec, -1)];
   parts.forEach((g) => {
