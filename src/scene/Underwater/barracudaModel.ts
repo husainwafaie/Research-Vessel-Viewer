@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VERTEX_SILVER, silverGlint } from './fishMaterial';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BARRACUDA_LENGTH as L } from './barracudaMill';
 
@@ -122,6 +123,10 @@ export function barracudaMaterial(uTime: THREE.IUniform<number>): THREE.MeshStan
         float along = clamp((position.z + ${(0.3 * L).toFixed(3)}) / ${(0.8 * L).toFixed(3)}, 0.0, 1.0);
         transformed.x += sin(uTime * 4.0 + aPhase - position.z * 4.5) * along * along * ${(0.05 * L).toFixed(3)};`,
       );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>\n${silverGlint(VERTEX_SILVER, 0.8)}`,
+    );
   };
   m.customProgramCacheKey = () => 'barracuda';
   return m;

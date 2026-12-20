@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VERTEX_SILVER, silverGlint } from './fishMaterial';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TUNA_LENGTH as L } from './tunaRun';
 
@@ -148,6 +149,10 @@ export function tunaMaterial(): THREE.MeshStandardMaterial {
         float along = clamp((position.z - ${(0.05 * L).toFixed(3)}) / ${(0.45 * L).toFixed(3)}, 0.0, 1.0);
         transformed.x += sin(uTime * 15.0 + aPhase - position.z * 2.2) * along * along * ${(0.09 * L).toFixed(3)};`,
       );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>\n${silverGlint(VERTEX_SILVER, 0.3)}`,
+    );
   };
   m.customProgramCacheKey = () => 'tuna';
   return m;

@@ -50,17 +50,35 @@ const FISH_FRAG_COUNTERSHADE = /* glsl */ `
 // overhead back at the viewer — the flash that makes a turning school
 // sparkle. "Overhead light" is the directional fog's up-tint (fogColor ×
 // 2^1.6), so glints dim with depth exactly as the water above does.
-const FISH_FRAG_GLINT = /* glsl */ `
-  vec3 fishUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-  float mirrorUp = max(dot(reflect(-geometryViewDir, normal), fishUpView), 0.0);
-  float silverFlank = 1.0 - smoothstep(-0.2, 0.7, vDorsal); // not the dark back
-  #ifdef USE_FOG
-    vec3 overheadLight = fogColor * 3.0;
-  #else
-    vec3 overheadLight = vec3(0.1, 0.3, 0.45);
-  #endif
-  totalEmissiveRadiance += overheadLight * pow(mirrorUp, 4.0) * silverFlank * 0.9;
+/**
+ * The glint as a chunk for any fish material, `mask` a GLSL expression for
+ * how silver the fragment is (0 dark back … 1 mirror flank). Besides the
+ * mirror flash, silver picks up a little of the overhead light off-mirror
+ * too, as a fish's flanks hold the colour of the water above them, so a
+ * school reads as silver bodies in dim water and not as dark ones.
+ */
+export function silverGlint(mask: string, sheen = 0): string {
+  return /* glsl */ `
+  {
+    vec3 fishUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float mirrorUp = max(dot(reflect(-geometryViewDir, normal), fishUpView), 0.0);
+    float silverMask = ${mask};
+    #ifdef USE_FOG
+      vec3 overheadLight = fogColor * 3.0;
+    #else
+      vec3 overheadLight = vec3(0.1, 0.3, 0.45);
+    #endif
+    totalEmissiveRadiance += overheadLight * silverMask
+      * (pow(mirrorUp, 4.0) * 0.9 + ${sheen.toFixed(3)} * (0.5 + 0.5 * dot(normal, fishUpView)));
+  }
 `;
+}
+
+const FISH_FRAG_GLINT = silverGlint('1.0 - smoothstep(-0.2, 0.7, vDorsal)'); // not the dark back
+
+/** Silver by vertex colour: the pale-painted parts of a model (vertex
+ *  colours are linear, so a light grey such as #c3ccd3 is about 0.55). */
+export const VERTEX_SILVER = 'smoothstep(0.25, 0.5, dot(vColor.rgb, vec3(0.3333)))';
 
 const WAG_AMP = 0.07; // lateral tail sweep at unit body length
 
