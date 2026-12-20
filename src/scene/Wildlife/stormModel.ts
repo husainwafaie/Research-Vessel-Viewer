@@ -91,6 +91,21 @@ const COMMON = /* glsl */ `
          + sNoise(p * 8.7 + 5.1) * 0.08;
   }
 
+  // Cauliflower edge: the height, at u, of a row of round billows k to
+  // the unit, each a half-disc of its own size, the tallest of those near
+  float lumps(float u, float k, float seed) {
+    float v = 0.0;
+    float i0 = floor(u * k);
+    for (int j = -1; j <= 1; j++) {
+      float i = i0 + float(j);
+      float c = (i + 0.5 + (sHash(vec2(i, seed)) - 0.5) * 0.5) / k;
+      float r = (0.55 + 0.55 * sHash(vec2(seed, i))) / k;
+      float d = u - c;
+      v = max(v, sqrt(max(0.0, r * r - d * d)));
+    }
+    return v;
+  }
+
   // Lighter haze than the scene's: exp² fog at HAZE of its density
   vec3 haze(vec3 col, float depth) {
     float d = fogDensity * ${HAZE.toFixed(2)} * depth;
@@ -149,13 +164,16 @@ export function stormCloudMaterial(u: StormUniforms): THREE.ShaderMaterial {
         // Tower: broad at the base, a little narrower up its height, its
         // sides bulging in big cells and smaller billows on those
         float cells = sFbm(vec2(y * 3.2 + uPhase, t + uPhase * 0.3));
-        float tower = ${TW.toFixed(3)} * (1.05 - 0.25 * h) * (0.78 + 0.4 * cells);
+        float tower = ${TW.toFixed(3)} * (1.05 - 0.25 * h) * (0.78 + 0.4 * cells)
+                    + ${(QUAD_HEIGHT / (ANVIL_WIDTH / 2)).toFixed(3)} * (lumps(y, 9.0, uPhase + sign(x)) * 0.8 - 0.05);
         float rough = (sFbm(vec2(x * 7.0 + uPhase, y * 8.0 - t)) - 0.5) * 0.1;
         float inTower = smoothstep(tower, tower - 0.06, abs(x) + rough);
         // Its top: a billowing dome while it climbs; once the anvil is up,
         // an overshooting top just above it
-        float domeH = top + 0.06 * anvil - (0.22 - 0.1 * anvil) * x * x / (tower * tower)
-                    + (sFbm(vec2(x * 5.0 + uPhase, t)) - 0.5) * 0.07;
+        // A row of big billows topped by smaller ones: a cauliflower crown
+        float crown = lumps(x, 7.0, uPhase) * 0.9 + lumps(x, 17.0, uPhase + 3.0) * 0.6;
+        float domeH = top - 0.08 + 0.06 * anvil - (0.2 - 0.1 * anvil) * x * x / (tower * tower)
+                    + ${((ANVIL_WIDTH / 2) / QUAD_HEIGHT).toFixed(3)} * crown * (1.0 - 0.6 * anvil);
         inTower *= smoothstep(domeH, domeH - 0.03, y);
         // Anvil: a flat-topped wedge blown out downwind (+x) far past the
         // tower and only a little upwind, thinning toward its tip, its
@@ -174,6 +192,10 @@ export function stormCloudMaterial(u: StormUniforms): THREE.ShaderMaterial {
         // Sunlit and pale up the tower, dark at the base and under the
         // anvil's shade; the anvil itself lit from above, its tip thinner
         float lift = smoothstep(base, top, y);
+        // Each billow lit on its top and shadowed under its neighbour above
+        vec2 bp = vec2(x * 9.0, y * 12.0) + uPhase;
+        float billowLit = clamp(0.55 + (sFbm(bp) - sFbm(bp - vec2(0.0, 0.35))) * 2.2, 0.15, 1.0);
+        puff = mix(puff, billowLit, 0.6);
         float shade = 1.0 - 0.45 * inAnvil * (1.0 - inTower) * smoothstep(lid, under, y);
         vec3 col = mix(vec3(0.045, 0.05, 0.065), vec3(0.6, 0.6, 0.63),
                        pow(lift, 0.9) * (0.6 + 0.4 * puff) * shade);
