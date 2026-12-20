@@ -3,8 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { underwaterAudio } from '@lib/underwaterAudio';
 import { useSceneStore } from '@store/scene.store';
+import { claimHorizon, RETRY } from './horizonWeather';
 import {
   FIRST_DELAY,
+  LIFE,
   TOWER_WIDTH,
   flashAt,
   nextGap,
@@ -84,6 +86,8 @@ function Storms() {
     const now = clock.elapsedTime;
     const s = state.current;
     if (s.next < 0) s.next = now + FIRST_DELAY;
+    // Not while a rain squall stands on the horizon: wait for it to go
+    if (now >= s.next && !claimHorizon('storm', now, now + LIFE)) s.next = now + RETRY;
     if (now >= s.next) {
       camera.getWorldDirection(tmp.forward);
       const cam = camera.position.toArray();

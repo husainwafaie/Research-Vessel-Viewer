@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSceneStore } from '@store/scene.store';
-import { FIRST_DELAY, nextGap, planSquall, squallAt, type Squall } from './squallLife';
+import { claimHorizon, RETRY } from './horizonWeather';
+import { FIRST_DELAY, LIFE, nextGap, planSquall, squallAt, type Squall } from './squallLife';
 import {
   cloudMaterial,
   createSquallUniforms,
@@ -63,6 +64,7 @@ function Squalls() {
     const t = clock.elapsedTime;
     const s = state.current;
     if (s.next < 0) s.next = t + FIRST_DELAY;
+    if (t >= s.next && !claimHorizon('squall', t, t + LIFE)) s.next = t + RETRY;
     if (t >= s.next) {
       camera.getWorldDirection(forward);
       s.squall = planSquall(
