@@ -15,6 +15,8 @@
  * instead entered by scrolling (no gesture), the context starts suspended —
  * callers should invoke resumeIfSuspended() from any later pointer event.
  *
+ * Distant thunder is the one sound above water: it bypasses the master.
+ *
  * Page-lifetime singleton — no disposal needed.
  */
 
@@ -27,6 +29,8 @@ class UnderwaterAudioEngine {
   private muted = false;
   /** 10 ms of white noise for the sperm whale's clicks, made on first use. */
   private clickNoise: AudioBuffer | null = null;
+  /** Brown noise for thunder, made on first use. */
+  private thunderNoise: AudioBuffer | null = null;
 
   /** Create and start the graph. Call from within a user gesture. */
   ensureStarted(): void {
@@ -266,6 +270,63 @@ class UnderwaterAudioEngine {
       nodes.push(src, env);
     });
     setTimeout(() => nodes.forEach((n) => n.disconnect()), 200);
+  }
+
+  /**
+   * Distant thunder, now — the one sound above water, so it goes straight
+   * to the output rather than through the depth-scaled master. A crack is
+   * lost over a kilometre or two: what arrives is the low rumble, rolling
+   * as sound from different lengths of the channel comes in one after
+   * another — here a handful of swells at random moments on a long decay,
+   * brown noise through a low-pass that closes as it rolls on. `loudness`
+   * (0…1) sets the level and how bright the first of it is.
+   */
+  thunder(loudness: number): void {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || ctx.state !== 'running') return;
+    const loud = Math.min(Math.max(loudness, 0), 1);
+
+    if (!this.thunderNoise) {
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * 10, ctx.sampleRate);
+      const d = buffer.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < d.length; i++) {
+        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+        d[i] = last * 3.5;
+      }
+      this.thunderNoise = buffer;
+    }
+
+    const t = ctx.currentTime;
+    const dur = 5 + Math.random() * 3 + loud * 2;
+    // The roll: swells at random moments on a decaying envelope
+    const N = 128;
+    const curve = new Float32Array(N);
+    const swells = Array.from({ length: 4 + Math.floor(Math.random() * 4) }, () => ({
+      at: Math.random() * 0.6,
+      height: 0.4 + Math.random() * 0.6,
+      width: 0.03 + Math.random() * 0.08,
+    }));
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1);
+      let v = Math.min(1, u / 0.03) * Math.exp(-u * 2.6) * 0.55;
+      for (const sw of swells) v += sw.height * Math.exp(-(((u - sw.at) / sw.width) ** 2)) * Math.exp(-u * 1.8);
+      // Fade to silence at the end
+      curve[i] = v * 0.55 * loud * Math.min(1, (1 - u) / 0.15);
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.thunderNoise;
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(220 + 380 * loud, t);
+    lowpass.frequency.exponentialRampToValueAtTime(90, t + dur);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.setValueCurveAtTime(curve, t + 0.01, dur);
+    src.connect(lowpass).connect(env).connect(ctx.destination);
+    src.start(t, Math.random() * 2, dur + 0.1);
+    setTimeout(() => [src, lowpass, env].forEach((n) => n.disconnect()), (dur + 1) * 1000);
   }
 }
 

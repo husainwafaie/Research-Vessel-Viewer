@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VERTEX_SILVER, silverGlint } from './fishMaterial';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TUNA_LENGTH as L } from './tunaRun';
 
@@ -24,6 +25,8 @@ const c = new THREE.Color();
 
 /** Body half-height at u (0 snout, 1 tail fork). */
 function bodyRadius(u: number): number {
+  // The snout ring's u comes out a hair under 0 in floating point
+  u = Math.min(1, Math.max(0, u));
   if (u < 0.08) return 0.11 * Math.sqrt(u / 0.08) + 0.004;
   if (u < 0.45) return 0.11 + 0.02 * Math.sin(((u - 0.08) / 0.37) * Math.PI * 0.5);
   return Math.max(0.012, 0.13 * (1 - ((u - 0.45) / 0.47) ** 1.4));
@@ -146,6 +149,10 @@ export function tunaMaterial(): THREE.MeshStandardMaterial {
         float along = clamp((position.z - ${(0.05 * L).toFixed(3)}) / ${(0.45 * L).toFixed(3)}, 0.0, 1.0);
         transformed.x += sin(uTime * 15.0 + aPhase - position.z * 2.2) * along * along * ${(0.09 * L).toFixed(3)};`,
       );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>\n${silverGlint(VERTEX_SILVER, 0.3)}`,
+    );
   };
   m.customProgramCacheKey = () => 'tuna';
   return m;
