@@ -74,7 +74,7 @@ const GAP_MIN = 240;
 const GAP_MAX = 360;
 
 /** Bubbles: emitted along the lead whale's spiral at RATE a second. */
-export const BUBBLE_RATE = 110;
+export const BUBBLE_RATE = 280;
 export const BUBBLES_FROM = ARRIVE + 1.5;
 export const BUBBLES_TO = SPIRAL_END - 0.5;
 export const BUBBLE_COUNT = Math.ceil((BUBBLES_TO - BUBBLES_FROM) * BUBBLE_RATE);
@@ -658,11 +658,12 @@ export function netBubbles(plan: BubbleNetPlan, seed = 9): Bubble[] {
     const e = emitterAt(plan, born);
     if (!e) continue;
     out.push({
-      spawn: [e[0] + (r() - 0.5) * 1.4, e[1] + (r() - 0.5) * 0.6, e[2] + (r() - 0.5) * 1.4],
+      spawn: [e[0] + (r() - 0.5) * 1.8, e[1] + (r() - 0.5) * 0.8, e[2] + (r() - 0.5) * 1.8],
       born,
-      rise: 0.45 + r() * 0.6,
+      rise: 0.4 + r() * 0.65,
       seed: r() * 100,
-      size: 0.03 + r() ** 3 * 0.16,
+      // Mostly a mist of fine bubbles, a few big ones wobbling up among them
+      size: r() < 0.85 ? 0.015 + r() * 0.03 : 0.06 + r() ** 2 * 0.13,
     });
   }
   return out;
@@ -683,6 +684,21 @@ export function bubbleAt(b: Bubble, t: number): Vec3 | null {
     b.spawn[2] + 0.12 * Math.cos(age * 2.7 + b.seed),
   ];
 }
+
+/**
+ * When a bubble reaches the surface (seconds into the plan), the root of
+ * y(age) = 0 — mirrored in the surface fizz's vertex shader. From above,
+ * the ring of the net shows as these arrive: white water boiling up in a
+ * circle a few seconds before the whales come up through it.
+ */
+export function surfacingTime(b: Bubble): number {
+  const a = 0.5 * BUBBLE_ACCEL;
+  const age = (-b.rise + Math.sqrt(b.rise * b.rise - 4 * a * b.spawn[1])) / (2 * a);
+  return b.born + age;
+}
+
+/** How long a surfaced bubble's fizz lasts, seconds. */
+export const FIZZ_LIFE = 16;
 
 export function nextGap(rand: () => number): number {
   return GAP_MIN + rand() * (GAP_MAX - GAP_MIN);

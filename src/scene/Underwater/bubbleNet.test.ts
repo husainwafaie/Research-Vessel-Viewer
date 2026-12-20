@@ -8,12 +8,14 @@ import {
   DURATION,
   LUNGE_AT,
   PEAK_AT,
+  SPIRAL_END,
   ballAt,
   bubbleAt,
   emitterAt,
   herringAt,
   netBubbles,
   planBubbleNet,
+  surfacingTime,
   whaleAt,
   whaleHeadAt,
   type Vec3,
@@ -151,4 +153,31 @@ describe('bubble-net feeding', () => {
       if (f.eatenBy >= 0) expect(vanished).toBe(true);
     }
   }, 30_000);
+
+  it('boils up as a ring of fizz round the shoal before the whales break through, seen from the deck', () => {
+    // Planned from a camera above water, as it is when watched from the ship
+    const p = planBubbleNet([12, 18, 45], [-0.3, -0.25, -0.9], 120, mulberry32(3));
+    const centre = p.centre;
+    const bubbles = netBubbles(p);
+    const times: number[] = [];
+    for (const b of bubbles.filter((_, k) => k % 7 === 0)) {
+      const ts = surfacingTime(b);
+      times.push(ts);
+      // It is the moment the bubble's rise crosses the surface
+      const before = bubbleAt(b, ts - 0.02);
+      expect(before).not.toBeNull();
+      expect(before![1]).toBeGreaterThan(-0.05);
+      expect(bubbleAt(b, ts + 0.02)).toBeNull();
+      // In a ring about the shoal, not on top of it nor far off
+      const r = Math.hypot(before![0] - centre[0], before![2] - centre[2]);
+      expect(r).toBeGreaterThan(3.5);
+      expect(r).toBeLessThan(16);
+    }
+    times.sort((a, b) => a - b);
+    // Most of the net is up before the lunge tops out
+    expect(times[Math.floor(times.length * 0.6)]).toBeLessThan(PEAK_AT);
+    expect(times[0]).toBeGreaterThan(SPIRAL_END - 30);
+    // And the heads come up out of the sea, mouths first
+    for (let i = 0; i < 3; i++) expect(whaleHeadAt(p, i, PEAK_AT - 0.3)[1]).toBeGreaterThan(3);
+  });
 });
