@@ -179,6 +179,14 @@ function Rays({ count }: { count: number }) {
       s.phases[k] += dt * (3 + 9 * m.flap);
       flap.setXY(k, s.phases[k], 0.25 + 0.75 * m.flap);
 
+      // Water streaming off it in the air, drops shed from the wingtips
+      // and the trailing edge falling behind
+      if (m.visible && y > 0.4 && rand() < dt * 45) {
+        const side = rand() < 0.5 ? -1 : 1;
+        tmp.s.set(side * (0.3 + rand() * 0.7) * MOBULA_SPAN * 0.5, 0, (rand() - 0.3) * 0.5).applyQuaternion(tmp.q);
+        spray.spawn(x + tmp.s.x, y + sea + tmp.s.y, z + tmp.s.z, (rand() - 0.5) * 0.6, -0.3 - rand() * 0.8, (rand() - 0.5) * 0.6, 0.5 + rand() * 0.5);
+      }
+
       // Spray as it breaks out, and as it smacks down
       const T = airTime(leap);
       if (before < leap.at && s.t >= leap.at)
