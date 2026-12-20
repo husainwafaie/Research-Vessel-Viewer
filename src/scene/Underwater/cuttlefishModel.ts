@@ -6,8 +6,9 @@ import { litLikeSeafloor, seafloorLightUniforms } from './seafloorLight';
 /**
  * cuttlefishModel — a cuttlefish, procedural, head and arms toward −Z.
  *
- * A broad, flattened oval mantle edged all round by a thin fin skirt; a
- * blunt head with two raised eyes; eight short arms gathered into a point.
+ * A long, flattened oval mantle edged all along by a thin fin skirt, one
+ * smooth loft with the slightly narrower head; two bulging eyes; eight
+ * tapering arms gathered into a loose, drooping point.
  * The skin is all shader: every vertex carries `aPart` (0 body, 1 fin,
  * 2 arms, 3 eyes) and `aFin` (place along the skirt, 0 at its root → 1 at
  * its edge), and three uniforms drive it:
@@ -21,10 +22,55 @@ import { litLikeSeafloor, seafloorLightUniforms } from './seafloorLight';
  * it sits camouflaged over the sand, lit by the same caustic sunlight.
  */
 
-/** Mantle half-width at z (from −0.2L at the head end to +0.3L behind). */
-function mantleHalfWidth(z: number): number {
-  const u = (z + 0.2 * L) / (0.5 * L); // 0…1 along the mantle
-  return 0.24 * L * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, u)))));
+/**
+ * The body's outline, rear tip to the front of the head (units of L, z
+ * toward the tail): half-width, and height above and below the midline.
+ * The mantle is a long flattened oval about 2.3 times as long as wide,
+ * the head a little narrower, a slight waist between.
+ */
+const BODY: [z: number, w: number, top: number, bot: number][] = [
+  [0.49, 0.0, 0.0, 0.0],
+  [0.455, 0.075, 0.04, 0.032],
+  [0.37, 0.15, 0.085, 0.06],
+  [0.19, 0.2, 0.12, 0.078],
+  [0.0, 0.215, 0.13, 0.082],
+  [-0.19, 0.205, 0.125, 0.08],
+  [-0.33, 0.17, 0.105, 0.074],
+  [-0.39, 0.142, 0.09, 0.07],
+  [-0.44, 0.137, 0.096, 0.073],
+  [-0.5, 0.13, 0.092, 0.07],
+  [-0.55, 0.1, 0.07, 0.055],
+  [-0.58, 0.0, 0.0, 0.0],
+];
+/** The mantle (and the fin along it) ends here; the head is in front. */
+const MANTLE_FRONT = -0.39;
+
+/** Catmull-Rom through BODY by key index (u = 0 … BODY.length − 1). */
+function bodyAt(u: number): { z: number; w: number; top: number; bot: number } {
+  const n = BODY.length - 1;
+  const i = Math.min(n - 1, Math.max(0, Math.floor(u)));
+  const f = Math.min(1, Math.max(0, u - i));
+  const key = (k: number) => BODY[Math.min(n, Math.max(0, k))];
+  const cr = (c: number) => {
+    const p0 = key(i - 1)[c];
+    const p1 = key(i)[c];
+    const p2 = key(i + 1)[c];
+    const p3 = key(i + 2)[c];
+    return 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f);
+  };
+  return { z: cr(0), w: Math.max(0, cr(1)), top: Math.max(0, cr(2)), bot: Math.max(0, cr(3)) };
+}
+
+/** Half-width of the body at z (units of L), by search along the keys. */
+function halfWidthAt(z: number): number {
+  let lo = 0;
+  let hi = BODY.length - 1;
+  for (let k = 0; k < 30; k++) {
+    const mid = (lo + hi) / 2;
+    if (bodyAt(mid).z > z) lo = mid;
+    else hi = mid;
+  }
+  return bodyAt((lo + hi) / 2).w;
 }
 
 function tag(g: THREE.BufferGeometry, part: number, fin?: (i: number) => [number, number]): THREE.BufferGeometry {
@@ -43,28 +89,56 @@ function tag(g: THREE.BufferGeometry, part: number, fin?: (i: number) => [number
 export function cuttlefishGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
 
-  // Mantle: flattened, a little domed on top
-  const mantle = new THREE.SphereGeometry(1, 24, 14);
-  const mp = mantle.getAttribute('position');
-  for (let i = 0; i < mp.count; i++) {
-    const z = 0.05 * L + mp.getZ(i) * 0.25 * L;
-    const w = mantleHalfWidth(z) / (0.24 * L);
-    const y = mp.getY(i);
-    mp.setXYZ(i, mp.getX(i) * 0.22 * L * Math.max(w, 0.05), y * (y > 0 ? 0.13 : 0.09) * L, z);
+  // Body: mantle and head in one loft, a flattened, slightly boxy
+  // section (a superellipse), domed more above than below
+  const RINGS = 56;
+  const SEG = 28;
+  const body: number[] = [];
+  const ring = (r: number) => {
+    const b = bodyAt((r / RINGS) * (BODY.length - 1));
+    const pts: [number, number, number][] = [];
+    for (let k = 0; k < SEG; k++) {
+      const th = (k / SEG) * Math.PI * 2;
+      const c = Math.cos(th);
+      const sn = Math.sin(th);
+      const sx = Math.sign(c) * Math.abs(c) ** 0.8;
+      const sy = Math.sign(sn) * Math.abs(sn) ** 0.8;
+      pts.push([sx * b.w * L, sy * (sn > 0 ? b.top : b.bot) * L, b.z * L]);
+    }
+    return pts;
+  };
+  let prev = ring(0);
+  for (let r = 1; r <= RINGS; r++) {
+    const cur = ring(r);
+    for (let k = 0; k < SEG; k++) {
+      const k1 = (k + 1) % SEG;
+      body.push(...prev[k], ...prev[k1], ...cur[k1], ...prev[k], ...cur[k1], ...cur[k]);
+    }
+    prev = cur;
   }
-  mantle.computeVertexNormals();
-  parts.push(tag(mantle, 0));
+  const bodyGeom = new THREE.BufferGeometry();
+  bodyGeom.setAttribute('position', new THREE.Float32BufferAttribute(body, 3));
+  bodyGeom.computeVertexNormals();
+  parts.push(tag(bodyGeom, 0));
 
-  // Fin skirt: a thin strip all round the mantle's edge, each side
-  const N = 40;
+  // Fin skirt: a thin strip all along each side of the mantle, set out
+  // square to the outline, widest along the middle, the two meeting
+  // behind the rear tip
+  const N = 48;
   for (const s of [-1, 1]) {
     const pos: number[] = [];
     const fin: number[] = [];
     const point = (k: number, out: number): [number, number, number] => {
-      const z = -0.17 * L + (k / N) * 0.45 * L;
-      const w = mantleHalfWidth(z) * 0.92;
-      const width = 0.05 * L * Math.sin(Math.PI * (k / N)) ** 0.5;
-      return [s * (w + out * width), -0.005 * L, z];
+      const u = k / N; // 0 at the front of the mantle, 1 at the rear
+      const z = MANTLE_FRONT + u * (0.485 - MANTLE_FRONT);
+      const w = halfWidthAt(z) * 0.97;
+      const dz = 0.004;
+      const slope = (halfWidthAt(z + dz) - halfWidthAt(z - dz)) / (2 * dz);
+      // Outward, square to the outline in plan
+      const nx = 1 / Math.hypot(1, slope);
+      const nz = -slope / Math.hypot(1, slope);
+      const width = 0.085 * Math.min(1, (u / 0.12) ** 0.7) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.05)));
+      return [s * (w + out * width * nx) * L, -0.004 * L, (z + out * width * nz) * L];
     };
     for (let k = 0; k < N; k++) {
       const a = point(k, 0);
@@ -85,36 +159,52 @@ export function cuttlefishGeometry(): THREE.BufferGeometry {
     parts.push(tag(g, 1, (i) => [fin[i * 2], fin[i * 2 + 1]]));
   }
 
-  // Head
-  const head = new THREE.SphereGeometry(1, 16, 10).scale(0.15 * L, 0.11 * L, 0.13 * L).translate(0, 0.01 * L, -0.25 * L);
-  parts.push(tag(head, 0));
-
-  // Eyes, raised on the sides of the head
+  // Eyes, bulging from the upper sides of the head
   for (const s of [-1, 1]) {
-    const eye = new THREE.SphereGeometry(0.045 * L, 10, 8).translate(s * 0.13 * L, 0.05 * L, -0.25 * L);
+    const eye = new THREE.SphereGeometry(0.05 * L, 12, 9).scale(0.8, 1, 1.1).translate(s * 0.118 * L, 0.058 * L, -0.465 * L);
     parts.push(tag(eye, 3));
   }
 
-  // Arms: eight short tapering cones gathered to a point ahead of the head
+  // Arms: eight tapering arms out of the front of the head, gathered into
+  // a loose drooping point, the outer pair longest
+  const ARM = 0.27;
   for (let k = 0; k < 8; k++) {
     const a = ((k + 0.5) / 8) * Math.PI * 2;
-    const len = 0.22 * L;
-    const g = new THREE.ConeGeometry(0.03 * L, len, 5, 4, true)
-      .rotateX(-Math.PI / 2)
-      .translate(Math.cos(a) * 0.045 * L, Math.sin(a) * 0.03 * L - 0.01 * L, -0.36 * L - len / 2 + 0.03 * L);
-    // Lean the tips together
-    const p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) {
-      const u = (-0.36 * L + 0.03 * L - p.getZ(i)) / len;
-      p.setX(i, p.getX(i) * (1 - 0.6 * u));
-      p.setY(i, p.getY(i) * (1 - 0.6 * u));
+    const len = ARM * (0.8 + 0.2 * Math.abs(Math.cos(a)));
+    const baseX = Math.cos(a) * 0.075;
+    const baseY = Math.sin(a) * 0.045 - 0.005;
+    const tip: [number, number, number] = [Math.cos(a) * 0.035, -0.055 + Math.sin(a) * 0.02, -0.53 - len];
+    const SEGS = 8;
+    const SIDES = 6;
+    const pos: number[] = [];
+    const along: number[] = [];
+    const centre = (u: number): THREE.Vector3 =>
+      new THREE.Vector3(
+        baseX + (tip[0] - baseX) * u,
+        baseY + (tip[1] - baseY) * u * u,
+        -0.52 + (tip[2] + 0.52) * u,
+      ).multiplyScalar(L);
+    const radius = (u: number) => 0.036 * L * (1 - 0.88 * u ** 0.8);
+    const at = (u: number, j: number) => {
+      const th = (j / SIDES) * Math.PI * 2;
+      return centre(u).add(new THREE.Vector3(Math.cos(th) * radius(u), Math.sin(th) * radius(u) * 0.8, 0));
+    };
+    for (let i = 0; i < SEGS; i++) {
+      for (let j = 0; j < SIDES; j++) {
+        const u0 = i / SEGS;
+        const u1 = (i + 1) / SEGS;
+        const quad = [at(u0, j), at(u0, j + 1), at(u1, j + 1), at(u0, j), at(u1, j + 1), at(u1, j)];
+        const us = [u0, u0, u1, u0, u1, u1];
+        quad.forEach((v, q) => {
+          pos.push(v.x, v.y, v.z);
+          along.push(us[q]);
+        });
+      }
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
-    const n = g.toNonIndexed();
-    const pz = n.getAttribute('position');
-    const along = new Float32Array(pz.count);
-    for (let i = 0; i < pz.count; i++) along[i] = Math.max(0, (-0.33 * L - pz.getZ(i)) / len);
-    parts.push(tag(n, 2, (i) => [along[i], 0]));
+    parts.push(tag(g, 2, (i) => [along[i], 0]));
   }
 
   const merged = mergeGeometries(parts)!;
@@ -169,11 +259,11 @@ export function cuttlefishMaterial(u: CuttleUniforms): THREE.MeshStandardMateria
         vFin = aFin;
         if (aPart > 0.5 && aPart < 1.5) {
           // Fin skirt: waves running back along it, bigger at its edge
-          transformed.y += sin(aFin.x * 18.0 - uFinRate) * aFin.y * ${(0.035 * L).toFixed(4)} * (1.0 + uAlarm);
+          transformed.y += sin(aFin.x * 26.0 - uFinRate) * aFin.y * ${(0.03 * L).toFixed(4)} * (1.0 + uAlarm);
         }
         if (aPart > 1.5 && aPart < 2.5) {
           // Arms: raised and parted in alarm
-          transformed.y += aFin.x * aFin.x * uAlarm * ${(0.12 * L).toFixed(4)};
+          transformed.y += aFin.x * aFin.x * uAlarm * ${(0.16 * L).toFixed(4)};
           transformed.x *= 1.0 + aFin.x * uAlarm * 0.9;
         }
         vFloorWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
@@ -210,13 +300,13 @@ export function cuttlefishMaterial(u: CuttleUniforms): THREE.MeshStandardMateria
           // Pale line along the fin's root, as on real cuttlefish
           if (vPart > 0.5 && vPart < 1.5) col = mix(vec3(0.88, 0.85, 0.75), col * 0.8, smoothstep(0.1, 0.35, vFin.y));
           // Passing clouds: dark bands rolling forward (−z) over the back
-          float band = smoothstep(0.35, 0.85, sin(q.y * 26.0 + uTime * 7.0));
+          float band = smoothstep(0.35, 0.85, sin(q.y * 22.0 + uTime * 7.0)) * step(${MANTLE_FRONT.toFixed(2)}, q.y);
           col = mix(col, vec3(0.1, 0.07, 0.05), band * uClouds * top * 0.85 * (1.0 - uAlarm));
           // Alarm: blanched, a pair of dark eye-spots on the mantle,
           // dark fin edges
           vec3 pale = vec3(0.9, 0.88, 0.82);
           col = mix(col, pale, uAlarm * 0.85);
-          vec2 spot = vec2(abs(q.x) - 0.11, q.y - 0.07);
+          vec2 spot = vec2(abs(q.x) - 0.1, q.y + 0.02);
           float eye = 1.0 - smoothstep(0.035, 0.05, length(spot * vec2(1.0, 0.8)));
           float ring = smoothstep(0.03, 0.045, length(spot)) * (1.0 - smoothstep(0.06, 0.075, length(spot)));
           if (vPart < 0.5) {
@@ -225,7 +315,7 @@ export function cuttlefishMaterial(u: CuttleUniforms): THREE.MeshStandardMateria
           }
           if (vPart > 0.5 && vPart < 1.5) col = mix(col, vec3(0.08, 0.06, 0.05), smoothstep(0.6, 0.9, vFin.y) * uAlarm);
           // Eyes: golden below, the dark W of the pupil across the top
-          if (vPart > 2.5) col = mix(vec3(0.55, 0.45, 0.2), vec3(0.04, 0.035, 0.03), smoothstep(0.035, 0.06, vLocal.y / ${L.toFixed(3)}));
+          if (vPart > 2.5) col = mix(vec3(0.55, 0.45, 0.2), vec3(0.04, 0.035, 0.03), smoothstep(0.06, 0.085, vLocal.y / ${L.toFixed(3)}));
           diffuseColor.rgb = col;
         }`,
       );
