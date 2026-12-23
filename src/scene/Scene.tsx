@@ -28,6 +28,8 @@ import { SurfacingWhale } from './Wildlife/SurfacingWhale';
 import { BreachingWhale } from './Wildlife/BreachingWhale';
 import { MobulaRays } from './Wildlife/MobulaRays';
 import { FrigatePiracy } from './Wildlife/FrigatePiracy';
+import { ShearwaterRaft } from './Wildlife/ShearwaterRaft';
+import { Tropicbirds } from './Wildlife/Tropicbirds';
 import { OrcaPod } from './Wildlife/OrcaPod';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
@@ -63,6 +65,7 @@ import { BarracudaTornado } from './Underwater/BarracudaTornado';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
 import { Siphonophore } from './Underwater/Siphonophore';
+import { Oarfish } from './Underwater/Oarfish';
 import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Sunfish } from './Underwater/Sunfish';
 import { Octopus } from './Underwater/Octopus';
@@ -204,6 +207,10 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <Gannets />
         {/* Now and then frigatebirds rob a booby of its fish in mid-air */}
         <FrigatePiracy />
+        {/* Now and then a raft of shearwaters lifts off the sea and shears away */}
+        <ShearwaterRaft />
+        {/* Now and then a pair of tropicbirds courts round the ship in tandem */}
+        <Tropicbirds />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
         {/* Now and then a rain squall drifts across the horizon */}
@@ -277,6 +284,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <DielMigration />
       {/* A giant siphonophore drifting through the twilight zone, glowing in waves */}
       <Siphonophore />
+      {/* A giant oarfish hanging head-up in the deep, its crimson fin rippling */}
+      <Oarfish />
       {/* A sardine bait ball off the side, a sailfish slashing through it */}
       <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}

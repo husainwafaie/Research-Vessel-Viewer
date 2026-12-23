@@ -30,6 +30,9 @@ export interface BirdSpec {
   beakWidth?: number;
   /** A long, deeply forked tail (frigatebirds) instead of a wedge. */
   forkedTail?: boolean;
+  /** Two long, fine central tail streamers (tropicbirds), as a fraction
+   *  of body length, behind a short wedge. */
+  streamers?: number;
   /** Upperparts (back, head, neck and tail) where they differ from the
    *  underparts, `body`: blended over by height on the body. */
   back?: THREE.ColorRepresentation;
@@ -43,6 +46,35 @@ export const GULL: BirdSpec = {
   wing: '#a9b4bb',
   tip: '#1d2024',
   beak: '#e5c143',
+};
+
+/** Wedge-tailed shearwater (pale morph): dark brown above, a pale belly,
+ *  long narrow wings, a slender dark hooked bill. */
+export const SHEARWATER: BirdSpec = {
+  span: 1.0,
+  length: 0.44,
+  body: '#d8d4cc',
+  back: '#3b322b',
+  wing: '#3a312a',
+  tip: '#2a241f',
+  beak: '#4a4744',
+  beakLength: 0.11,
+  beakWidth: 0.02,
+};
+
+/** White-tailed tropicbird: white, a black bar across each wing and black
+ *  outer primaries, a yellow-orange bill, tail streamers longer than the
+ *  bird itself. */
+export const TROPICBIRD: BirdSpec = {
+  span: 0.95,
+  length: 0.4,
+  body: '#f6f7f5',
+  wing: '#eef0ee',
+  tip: '#1e2124',
+  beak: '#f0a43a',
+  beakLength: 0.15,
+  beakWidth: 0.028,
+  streamers: 1.05,
 };
 
 /** Black-browed albatross: white body, dark upperwing, pale bill. */
@@ -207,6 +239,16 @@ export function birdGeometry(spec: BirdSpec): THREE.BufferGeometry {
     tailShape.lineTo(0, L * 0.14);
     tailShape.lineTo(-L * 0.09, L * 0.5);
     tailShape.lineTo(-L * 0.13, L * 0.5);
+  } else if (spec.streamers) {
+    // A short wedge, and from its middle two fine streamers side by side
+    const S = L * (0.2 + spec.streamers);
+    tailShape.lineTo(L * 0.08, L * 0.16);
+    tailShape.lineTo(L * 0.022, L * 0.2);
+    tailShape.lineTo(L * 0.016, S);
+    tailShape.lineTo(0, S * 0.985);
+    tailShape.lineTo(-L * 0.016, S);
+    tailShape.lineTo(-L * 0.022, L * 0.2);
+    tailShape.lineTo(-L * 0.08, L * 0.16);
   } else {
     tailShape.lineTo(L * 0.09, L * 0.2);
     tailShape.lineTo(-L * 0.09, L * 0.2);
