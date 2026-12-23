@@ -64,6 +64,7 @@ import { BarracudaTornado } from './Underwater/BarracudaTornado';
 import { WhaleShark } from './Underwater/WhaleShark';
 import { DielMigration } from './Underwater/DielMigration';
 import { Siphonophore } from './Underwater/Siphonophore';
+import { Oarfish } from './Underwater/Oarfish';
 import { SeaTurtles } from './Underwater/SeaTurtles';
 import { Sunfish } from './Underwater/Sunfish';
 import { Octopus } from './Underwater/Octopus';
@@ -280,6 +281,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
       <DielMigration />
       {/* A giant siphonophore drifting through the twilight zone, glowing in waves */}
       <Siphonophore />
+      {/* A giant oarfish hanging head-up in the deep, its crimson fin rippling */}
+      <Oarfish />
       {/* A sardine bait ball off the side, a sailfish slashing through it */}
       <BaitBall />
       {/* An octopus on the floor that inks and jets off if you get close */}
