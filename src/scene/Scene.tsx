@@ -29,6 +29,7 @@ import { BreachingWhale } from './Wildlife/BreachingWhale';
 import { MobulaRays } from './Wildlife/MobulaRays';
 import { FrigatePiracy } from './Wildlife/FrigatePiracy';
 import { ShearwaterRaft } from './Wildlife/ShearwaterRaft';
+import { Tropicbirds } from './Wildlife/Tropicbirds';
 import { OrcaPod } from './Wildlife/OrcaPod';
 import { FlyingFish } from './Wildlife/FlyingFish';
 import { Pelican } from './Wildlife/Pelican';
@@ -208,6 +209,8 @@ export function Scene({ onContextLost, onContextRestored }: SceneProps) {
         <FrigatePiracy />
         {/* Now and then a raft of shearwaters lifts off the sea and shears away */}
         <ShearwaterRaft />
+        {/* Now and then a pair of tropicbirds courts round the ship in tandem */}
+        <Tropicbirds />
         {/* Now and then a waterspout forms out on the horizon */}
         <Waterspout />
         {/* Now and then a rain squall drifts across the horizon */}
