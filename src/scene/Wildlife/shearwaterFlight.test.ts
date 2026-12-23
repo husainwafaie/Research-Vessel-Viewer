@@ -25,12 +25,14 @@ describe('shearwater raft', () => {
         expect(p.phase).toBe('rest');
         expect(p.fold).toBe(1);
       }
+      let nearest = Infinity;
       for (let i = 0; i < plan.birds.length; i++)
         for (let j = i + 1; j < plan.birds.length; j++) {
           const a = plan.birds[i];
           const c = plan.birds[j];
-          expect(Math.hypot(a.x - c.x, a.z - c.z)).toBeGreaterThanOrEqual(SPACING - 1e-6);
+          nearest = Math.min(nearest, Math.hypot(a.x - c.x, a.z - c.z));
         }
+      expect(nearest).toBeGreaterThanOrEqual(SPACING - 1e-6);
     }
   });
 
@@ -55,11 +57,15 @@ describe('shearwater raft', () => {
         const p1 = shearwaterAt(plan, b, b.takeoff + 1.0);
         expect((p1[0] - p0[0]) * into[0] + (p1[2] - p0[2]) * into[1]).toBeGreaterThan(1);
         // Then low over the waves: never above 5 m, never into the sea
+        let lo = Infinity;
+        let hi = -Infinity;
         for (let t = b.takeoff + RUN + 3; t < DURATION; t += 0.5) {
           const y = shearwaterAt(plan, b, t)[1];
-          expect(y).toBeGreaterThan(0.4);
-          expect(y).toBeLessThan(5);
+          lo = Math.min(lo, y);
+          hi = Math.max(hi, y);
         }
+        expect(lo).toBeGreaterThan(0.4);
+        expect(hi).toBeLessThan(5);
       }
     }
   });
@@ -70,15 +76,19 @@ describe('shearwater raft', () => {
     let left = 0;
     let right = 0;
     let prev = shearwaterAt(plan, b, 0);
+    let finite = true;
+    let step = 0;
     for (let t = 0.02; t < DURATION; t += 0.02) {
       const s = shearwaterState(plan, b, t);
       if (s.bank > 0.6) left++;
       if (s.bank < -0.6) right++;
-      for (const v of [...s.position, s.heading, s.bank, s.pitch, s.flap]) expect(Number.isFinite(v)).toBe(true);
+      finite &&= [...s.position, s.heading, s.bank, s.pitch, s.flap].every(Number.isFinite);
       const p = s.position;
-      expect(Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2])).toBeLessThan(0.5);
+      step = Math.max(step, Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]));
       prev = p;
     }
+    expect(finite).toBe(true);
+    expect(step).toBeLessThan(0.5);
     expect(left).toBeGreaterThan(20);
     expect(right).toBeGreaterThan(20);
   });
