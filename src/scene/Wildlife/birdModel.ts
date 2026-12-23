@@ -45,6 +45,20 @@ export const GULL: BirdSpec = {
   beak: '#e5c143',
 };
 
+/** Wedge-tailed shearwater (pale morph): dark brown above, a pale belly,
+ *  long narrow wings, a slender dark hooked bill. */
+export const SHEARWATER: BirdSpec = {
+  span: 1.0,
+  length: 0.44,
+  body: '#d8d4cc',
+  back: '#3b322b',
+  wing: '#3a312a',
+  tip: '#2a241f',
+  beak: '#4a4744',
+  beakLength: 0.11,
+  beakWidth: 0.02,
+};
+
 /** Black-browed albatross: white body, dark upperwing, pale bill. */
 /** Brown pelican: grey-brown body and wings, dark flight feathers, a long
  *  bill over a deep pouch. */
